@@ -146,4 +146,44 @@ with tempfile.TemporaryDirectory() as site:
     assert 'hreflang="ja"' not in open(os.path.join(site, "download.html")).read()  # no Japanese download page
     assert "Sitemap: https://example.org/sitemap.xml" in open(os.path.join(site, "robots.txt")).read()
 
+# Errors of meaning pass every structure check; the reviewer finds them. Real cached translations with the
+# reviewer's real replies: "nicht schon abgelehnt" (de) said the opposite of "already rejected", ウォッチリスト
+# (ja) was a watch list, not the wanted list, and 2750 万 (zh) was 27.5 million for 27.6 million.
+errors = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "meaning_errors.json"), encoding="utf-8"))
+T.SPENT.left = 100.0  # offline: the key's remaining limit, as /api/v1/key would answer
+for c in errors:
+    tr = T.Translator(c["lang"]); tr.key, tr.reviewed, asked = "offline", {}, []
+    tr.ask = lambda *a, **k: asked.append(k.get("model")) or c["reply"]
+    tr.cache[tr.key_of("md", c["src"])] = c["text"]
+    wrong = c["error"].split(":")[0]
+    assert T.check(T.protect_code(c["src"])[0], T.protect_code(c["text"])[0], c["lang"]) is None  # the checks pass it
+    out = T.translate_md_chunk(tr, c["src"])
+    assert wrong not in out and out != c["text"], (c["lang"], c["error"])
+    assert T.check(T.protect_code(c["src"])[0], T.protect_code(out)[0], c["lang"]) is None
+    assert asked == [T.REVIEW_MODEL] and tr.is_reviewed("md", c["src"])
+    assert T.translate_md_chunk(tr, c["src"]) == out and len(asked) == 1  # reviewed once, then cached
+    tr.cache[tr.key_of("md", c["src"])] = c["text"]  # a new translation is reviewed again
+    assert not tr.is_reviewed("md", c["src"])
+
+# A fix is applied only when its text occurs exactly once and the result still passes the checks.
+src = "Run `zurg setup` once.\n\nIt is already done."
+ok = lambda t: not T.check(src, t, "de")
+text = "Führe `zurg setup` einmal aus.\n\nEs ist nicht schon erledigt."
+assert T.apply_fixes(text, [{"wrong": "nicht schon", "right": "schon"}], ok)[0] == text.replace("nicht schon", "schon")
+assert T.apply_fixes(text, [{"wrong": "kein Text", "right": "x"}], ok)[0] == text  # not in the translation
+assert T.apply_fixes(text, [{"wrong": "e", "right": "x"}], ok)[0] == text  # ambiguous
+assert T.apply_fixes(text, [{"wrong": "`zurg setup`", "right": "zurg setup"}], ok)[0] == text  # breaks a code span
+assert T.apply_fixes(text, [{"wrong": "erledigt.", "right": "erledigt.\n\nNoch ein Absatz."}], ok)[0] == text  # adds a paragraph
+
+# Older translations are reviewed only within the run's budget and while the key keeps its reserve.
+tr = T.Translator("de"); tr.key, tr.reviewed, asked = "offline", {}, []
+tr.ask = lambda *a, **k: asked.append(1) or '{"fixes": []}'
+tr.cache[tr.key_of("md", src)] = text
+T.SPENT.usd = T.REVIEW_BUDGET
+assert T.translate_md_chunk(tr, src) == text and not asked and not tr.is_reviewed("md", src)
+T.SPENT.usd, T.SPENT.left = 0.0, T.REVIEW_RESERVE
+assert T.translate_md_chunk(tr, src) == text and not asked
+T.SPENT.left = 100.0
+assert T.translate_md_chunk(tr, src) == text and asked and tr.is_reviewed("md", src)
+
 print("translate.py: all checks pass")

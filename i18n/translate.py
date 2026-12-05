@@ -10,11 +10,14 @@ The same file is in notes, zurg-site and rex-site (i18n/translate.py). Change it
 Every English piece (a Markdown section, an HTML text block, an attribute) is translated once and kept in
 i18n/cache/<lang>.json under a hash of its text, so a push only pays for the pieces it changed. Without
 OPENROUTER_TRANSLATE_KEY nothing is sent: cached pieces are used and the rest stay English. A piece whose
-translation breaks code, links, tables or markup is retried, then left English. Exit code 3 means some
+translation breaks code, links, tables or markup is retried, then left English. A stronger model then reads every
+new translation beside its English and corrects errors of meaning (a reversed statement, a wrong number or term, a
+dropped clause) before it is cached; translations cached before that are reviewed a few dollars' worth per run
+(TRANSLATE_REVIEW_BUDGET), and i18n/cache/<lang>.reviewed.json records what has been. Exit code 3 means some
 pieces stayed English; 4 means OpenRouter itself failed (key, limit, outage). Both only after every output file
 has been written.
 """
-import argparse, collections, concurrent.futures as cf, hashlib, html, json, os, posixpath, re, shutil, sys, time, urllib.error, urllib.request
+import argparse, collections, concurrent.futures as cf, hashlib, html, json, os, posixpath, re, shutil, sys, threading, time, urllib.error, urllib.request
 from html.parser import HTMLParser
 
 LANGS = {  # code: (name for the model, name in the language switcher)
@@ -34,6 +37,11 @@ OG_LOCALE = {"zh": "zh_CN", "es": "es_ES", "ar": "ar_AR", "id": "id_ID", "pt": "
 FAMILY = ("notes.debridmediamanager.com", "zurg.debridmediamanager.com", "rex.debridmediamanager.com")
 MODEL = os.environ.get("TRANSLATE_MODEL", "anthropic/claude-haiku-5.5")
 VERSION = "1"  # bump to translate everything again (prompt or rules changed)
+# Structure checks cannot see meaning: the cache had "not already rejected" for "already rejected" (de), "watch
+# list" for "wanted list" (ja) and 27.5 million for 27.6 million (zh). A stronger model reviews every translation.
+REVIEW_MODEL = os.environ.get("TRANSLATE_REVIEW_MODEL", "anthropic/claude-opus-5.5")  # "" turns review off
+REVIEW_BUDGET = float(os.environ.get("TRANSLATE_REVIEW_BUDGET", "2"))  # USD per run for translations cached unreviewed
+REVIEW_RESERVE = 10.0  # USD the key must keep for new translations before older ones are reviewed (monthly limit)
 CACHE_DIR = "i18n/cache"
 
 RULES = """You translate the public docs and web pages of DMM + zurg + rex (Debrid Media Manager, zurg and rex are \
@@ -47,7 +55,7 @@ Keep the paragraphs as they are, one for one: translate the first line too (it i
 never merge, split, add or drop a paragraph, and keep a closing --- line.
 Translate link text and image alt text. Never change: text inside backticks, URLs and link targets, file paths, commands, config keys, environment \
 variables, version numbers, sizes and other numbers.
-Keep these names in English as written: zurg, rex (always lowercase), DMM, Debrid Media Manager, gatekeeper, \
+Keep these names in English as written: zurg, rex (always lowercase), debrid, DMM, Debrid Media Manager, gatekeeper, \
 Plex, Jellyfin, Emby, Kodi, Infuse, Stremio, Real-Debrid, AllDebrid, TorBox, Premiumize, Debrid-Link, Offcloud, \
 Easynews, Usenet, NZB, Sonarr, Radarr, Prowlarr, Seerr, Bazarr, Whisparr, Kometa, rclone, WebDAV, Docker, \
 GitHub, Discord, Reddit, Patreon, Tailscale, Caddy.
@@ -55,12 +63,48 @@ Names of buttons, menus, fields, settings, log lines and error messages that the
 exactly as written, because the apps themselves are in English. Translate the sentence around them.
 Write the way a friendly, experienced user would explain it: plain, short sentences, informal where the \
 language usually is for software. Do not add or drop information.
-Write the whole translation in {lang}, never in any other language."""
+Write the whole translation in {lang}, never in any other language.
+{terms}"""
 
 HTML_RULES = RULES + """
 
 You get a JSON array of HTML fragments. Reply with a JSON array of the same length holding each fragment \
 translated, in the same order. Keep every tag and attribute; translate title, alt and aria-label values."""
+
+
+REVIEW_RULES = """You check {lang} translations of the docs and web pages of DMM + zurg + rex (Debrid Media Manager, \
+zurg and rex are tools for streaming a debrid or Usenet library into Plex, Jellyfin and other players) against \
+their English.
+
+Find only errors of meaning: places where a reader of the {lang} would understand something different from a \
+reader of the English.
+- A statement reversed, weakened or strengthened (not, already, only, never, must, may, before, after).
+- A wrong number, size, unit, date, version or count.
+- A term translated as a different thing (a "wanted list" is not a watch list, a library is not a folder).
+- A sentence, clause or list item left out, or something added that the English does not say.
+- English words left untranslated that are not names, code, or labels and messages the apps show.
+Leave wording, style and word order alone when the meaning is right. The translator was told to keep these in \
+English: text in backticks, URLs, file paths, commands, config keys, numbers, the names zurg, rex, debrid, DMM, Plex, \
+Jellyfin, Real-Debrid, TorBox, Usenet, Sonarr, Radarr and other product names, and the names of buttons, menus, \
+settings, log lines and error messages, because the apps are in English. Tokens like ⟦C0⟧ stand for code blocks.
+{terms} A translation that uses another rendering for these terms is an error.
+
+You get a JSON array of items {{"i": number, "en": English, "tr": translation}}. Reply with JSON only:
+{{"fixes": [{{"i": number, "wrong": "...", "right": "...", "why": "..."}}]}}
+"wrong" is copied character for character from that item's translation, as short as it can be while it occurs \
+there only once. "right" is the {lang} text that replaces it. Never change code spans, link targets, ⟦C0⟧ tokens \
+or Markdown and HTML markup. "why" says in English what the error was, in a few words. With no errors, reply \
+{{"fixes": []}}."""
+
+
+# One rendering per term, so a page and the next one (and a review) agree. The DMM wanted list came back as
+# five different things in Japanese, Plex's watchlist among them; debrid as デバッド.
+WANTED = {"zh": "Wanted 列表", "es": "lista de deseados", "ar": "قائمة المطلوبات", "id": "daftar keinginan",
+          "pt": "lista de desejados", "fr": "liste de souhaits", "ja": "Wanted リスト", "ru": "список желаемого",
+          "de": "Wunschliste"}
+TERMS = {l: f"Terms: the wanted list (DMM's list of titles for zurg to fetch) is always \"{w}\", never a word for a "
+            "watchlist, which is Plex's and a different thing. debrid stays as written (a debrid service, debrid library)."
+         for l, w in WANTED.items()}
 
 
 # ---------------------------------------------------------------- model and cache
@@ -75,6 +119,23 @@ class Translator:
             self.cache = {}
         self.used, self.failed, self.sent, self.api_error = set(), 0, 0, None
         self.key = os.environ.get("OPENROUTER_TRANSLATE_KEY")
+        try:  # key -> hash of the translation that was reviewed; a retranslated piece is reviewed again
+            self.reviewed = json.load(open(self.review_path, encoding="utf-8"))
+        except FileNotFoundError:
+            self.reviewed = {}
+        self.fresh, self.fixes, self.review_error = set(), [], None
+
+    @property
+    def review_path(self):
+        return os.path.join(CACHE_DIR, f"{self.lang}.reviewed.json")
+
+    def is_reviewed(self, kind, text):
+        k = self.key_of(kind, text)
+        return k in self.cache and self.reviewed.get(k) == digest(self.cache[k])
+
+    def mark_reviewed(self, kind, text):
+        k = self.key_of(kind, text)
+        self.reviewed[k] = digest(self.cache[k])
 
     def key_of(self, kind, text):
         return hashlib.sha256(f"{VERSION}\0{kind}\0{self.lang}\0{text}".encode()).hexdigest()[:20]
@@ -91,11 +152,16 @@ class Translator:
         k = self.key_of(kind, text)
         self.cache[k] = out
         self.used.add(k)
+        self.fresh.add(k)
 
-    def ask(self, system, user, max_tokens=32000):
+    def ask(self, system, user, max_tokens=32000, model=None):
+        """The reply's text. model=REVIEW_MODEL is a review: what it spends counts against the review budget, and
+        a refused key or spent limit stops reviewing, never translating (the review is not worth a page left English)."""
         if not self.key:
             raise RuntimeError("no OPENROUTER_TRANSLATE_KEY")
-        body = json.dumps({"model": MODEL, "temperature": 0.2, "max_tokens": max_tokens,
+        review = model is not None
+        params = {"model": model} if review else {"model": MODEL, "temperature": 0.2}
+        body = json.dumps({**params, "max_tokens": max_tokens, "usage": {"include": True},
                            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}).encode()
         for attempt in range(6):
             req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", body, {
@@ -105,6 +171,8 @@ class Translator:
                 with urllib.request.urlopen(req, timeout=600) as r:
                     data = json.load(r)
                 self.sent += 1
+                if review:
+                    SPENT.add(float((data.get("usage") or {}).get("cost") or 0))
                 choice = data["choices"][0]
                 # an empty or cut-off reply fails this piece only (the caller's checks reject ""), not the run
                 if choice.get("finish_reason") == "length" or not choice["message"].get("content"):
@@ -112,13 +180,20 @@ class Translator:
                 return choice["message"]["content"]
             except urllib.error.HTTPError as e:
                 if e.code in (401, 402, 403):  # bad key or the monthly limit: no point retrying
-                    self.api_error = f"OpenRouter {e.code}: {e.read()[:300]!r}"
-                    raise RuntimeError(self.api_error)
+                    err = f"OpenRouter {e.code}: {e.read()[:300]!r}"
+                    if review:
+                        self.review_error = err
+                    else:
+                        self.api_error = err
+                    raise RuntimeError(err)
                 time.sleep(min(60, 2 ** attempt * 3))
             except (urllib.error.URLError, TimeoutError, KeyError, IndexError, json.JSONDecodeError):
                 time.sleep(min(60, 2 ** attempt * 3))
-        self.api_error = "OpenRouter kept failing"
-        raise RuntimeError(self.api_error)
+        if review:
+            self.review_error = "OpenRouter kept failing"
+        else:
+            self.api_error = "OpenRouter kept failing"
+        raise RuntimeError("OpenRouter kept failing")
 
     def save(self):
         os.makedirs(CACHE_DIR, exist_ok=True)
@@ -126,6 +201,89 @@ class Translator:
         with open(self.path, "w", encoding="utf-8") as f:
             json.dump(keep, f, ensure_ascii=False, indent=0, sort_keys=True)
             f.write("\n")
+        done = {k: v for k, v in self.reviewed.items() if k in keep and v == digest(keep[k])}
+        with open(self.review_path, "w", encoding="utf-8") as f:
+            json.dump(done, f, indent=0, sort_keys=True)
+            f.write("\n")
+
+
+def digest(text):
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+class Spent:
+    """What reviews cost this run, across languages (OpenRouter returns each reply's cost)."""
+    def __init__(self):
+        self.usd, self.lock, self.left = 0.0, threading.Lock(), None
+
+    def add(self, usd):
+        with self.lock:
+            self.usd += usd
+
+    def backlog_open(self, key):
+        """Older translations are reviewed only within REVIEW_BUDGET, and only while the key's monthly limit keeps
+        REVIEW_RESERVE for new translations: a spent limit would leave new pages English."""
+        with self.lock:
+            if self.left is None:
+                try:
+                    req = urllib.request.Request("https://openrouter.ai/api/v1/key", headers={"Authorization": f"Bearer {key}"})
+                    with urllib.request.urlopen(req, timeout=60) as r:
+                        left = json.load(r)["data"].get("limit_remaining")
+                    self.left = float("inf") if left is None else float(left)
+                except (urllib.error.URLError, TimeoutError, KeyError, ValueError):
+                    self.left = 0.0
+            return self.usd < REVIEW_BUDGET and self.left - self.usd > REVIEW_RESERVE
+
+
+SPENT = Spent()
+REVIEWING = threading.Semaphore(8)  # reviews at once, across languages: the budget can only be overshot by this many
+
+
+def apply_fixes(text, fixes, ok):
+    """Each fix replaces its "wrong" text, which must occur exactly once, and is kept only if ok(new text) holds,
+    so a review never breaks what the checks protect (code spans, links, structure, language)."""
+    done = []
+    for f in fixes:
+        wrong, right = f.get("wrong"), f.get("right")
+        if not isinstance(wrong, str) or not isinstance(right, str) or not wrong or wrong == right or text.count(wrong) != 1:
+            continue
+        new = text.replace(wrong, right)
+        if ok(new):
+            text = new
+            done.append(f)
+    return text, done
+
+
+def review(tr, kind, items, force):
+    """items: [(english, translation, ok)] → corrected translations, in order. force: review even past the budget
+    (new translations); otherwise only while this run's review spending is under REVIEW_BUDGET."""
+    outs = [t for _, t, _ in items]
+    if not REVIEW_MODEL or not tr.key or tr.review_error or (not force and not SPENT.backlog_open(tr.key)):
+        return outs, False
+    system = REVIEW_RULES.format(lang=tr.name, terms=TERMS[tr.lang])
+    user = json.dumps([{"i": i, "en": e, "tr": t} for i, (e, t, _) in enumerate(items)], ensure_ascii=False)
+    for _ in range(2):
+        try:
+            with REVIEWING:
+                if not force and not SPENT.backlog_open(tr.key):
+                    return outs, False
+                reply = json.loads(unfence(tr.ask(system, user, max_tokens=16000, model=REVIEW_MODEL)))
+        except RuntimeError:
+            return outs, False
+        except ValueError:
+            continue
+        fixes = reply.get("fixes") if isinstance(reply, dict) else None
+        if not isinstance(fixes, list):
+            continue
+        by_item = collections.defaultdict(list)
+        for f in fixes:
+            if isinstance(f, dict) and isinstance(f.get("i"), int) and 0 <= f["i"] < len(items):
+                by_item[f["i"]].append(f)
+        for i, fs in by_item.items():
+            outs[i], done = apply_fixes(outs[i], fs, items[i][2])
+            tr.fixes += [(kind, items[i][0], f) for f in done]
+        return outs, True
+    return outs, False
 
 
 def unfence(s):
@@ -377,9 +535,9 @@ def translate_md_chunk(tr, chunk):
         return chunk
     hit = tr.cached("md", chunk)
     if hit is not None:
-        return hit
+        return hit if tr.is_reviewed("md", chunk) else review_md(tr, chunk, hit, force=False)
     masked, blocks = protect_code(chunk)
-    system, user, err = RULES.format(lang=tr.name), masked, None
+    system, user, err = RULES.format(lang=tr.name, terms=TERMS[tr.lang]), masked, None
     for _ in range(3):
         if not tr.key:
             break
@@ -392,9 +550,9 @@ def translate_md_chunk(tr, chunk):
             lead, trail = chunk[:len(chunk) - len(chunk.lstrip("\n"))], chunk[len(chunk.rstrip("\n")):]
             out = lead + restore_code(out.strip("\n"), blocks) + trail
             tr.store("md", chunk, out)
-            return out
+            return review_md(tr, chunk, out, force=True)
         # in the system prompt, never beside the text: there the model translated the hint along with the section
-        system = (RULES.format(lang=tr.name) + f"\n\nAn earlier translation of this text was rejected: {err}. Reply with "
+        system = (RULES.format(lang=tr.name, terms=TERMS[tr.lang]) + f"\n\nAn earlier translation of this text was rejected: {err}. Reply with "
                   f"the {tr.name} translation only, without repeating the English, and keep the structure exactly. "
                   "Do not mention this rejection in your reply.")
     pieces = paragraphs(chunk) if tr.key and not tr.api_error else []
@@ -403,11 +561,54 @@ def translate_md_chunk(tr, chunk):
         joined = "".join(p if o is None else o for p, o in zip(pieces, outs))
         if None not in outs:
             tr.store("md", chunk, joined)
+            if all(tr.is_reviewed("md", p) for p, o in zip(pieces, outs) if o != p):
+                tr.mark_reviewed("md", chunk)  # its paragraphs were reviewed one by one
         return joined
     if tr.key:
         tr.failed += 1
         print(f"  [{tr.lang}] left English: {err}: {chunk.strip()[:70]!r}", file=sys.stderr)
     return None
+
+
+def review_md(tr, chunk, out, force):
+    """The section reviewed beside its English (code blocks masked, as the translator saw it), then cached."""
+    src, blocks = protect_code(chunk)
+    masked, oblocks = protect_code(out)
+    if oblocks != blocks:
+        return out
+    (new,), ok = review(tr, "md", [(src.strip("\n"), masked.strip("\n"), lambda t: not check(src, t, tr.lang))], force)
+    if not ok:
+        return out
+    lead, trail = out[:len(out) - len(out.lstrip("\n"))], out[len(out.rstrip("\n")):]
+    tr.store("md", chunk, lead + restore_code(new, blocks) + trail)
+    tr.mark_reviewed("md", chunk)
+    return tr.cache[tr.key_of("md", chunk)]
+
+
+def string_ok(kind, src, lang):
+    """What a fixed short string must still pass: the same checks as when it was translated."""
+    def ok(t):
+        if wrong_language(t, lang, src):
+            return False
+        if kind == "html":
+            return html_shape(src) == html_shape(t)
+        return sorted(re.findall(r"`[^`]*`|\{[#.][^}]*\}|\[![^\]]*\]|\]\([^)]*\)", src)) == \
+            sorted(re.findall(r"`[^`]*`|\{[#.][^}]*\}|\[![^\]]*\]|\]\([^)]*\)", t))
+    return ok
+
+
+def review_strings(tr, kind, strings):
+    todo = [s for s in dict.fromkeys(strings) if tr.cached(kind, s) is not None and not tr.is_reviewed(kind, s)]
+    fresh = [s for s in todo if tr.key_of(kind, s) in tr.fresh]  # translated this run: always reviewed
+    old = [s for s in todo if tr.key_of(kind, s) not in tr.fresh]
+    for batch, force in [(fresh[i:i + 40], True) for i in range(0, len(fresh), 40)] + \
+                        [(old[i:i + 40], False) for i in range(0, len(old), 40)]:
+        outs, ok = review(tr, kind, [(s, tr.cached(kind, s), string_ok(kind, s, tr.lang)) for s in batch], force)
+        if not ok:
+            continue
+        for s, o in zip(batch, outs):
+            tr.store(kind, s, o)
+            tr.mark_reviewed(kind, s)
 
 
 def translate_strings(tr, kind, strings, rules):
@@ -420,13 +621,14 @@ def translate_strings(tr, kind, strings, rules):
         if tr.cached(kind, s) is None and tr.key:
             tr.failed += 1
             print(f"  [{tr.lang}] left English: {s[:70]!r}", file=sys.stderr)
+    review_strings(tr, kind, strings)
     return {s: (tr.cached(kind, s) or s) for s in strings}
 
 
 def translate_batch(tr, kind, batch, rules):
     for attempt in range(3):
         try:
-            out = json.loads(unfence(tr.ask(rules.format(lang=tr.name), json.dumps(batch, ensure_ascii=False))))
+            out = json.loads(unfence(tr.ask(rules.format(lang=tr.name, terms=TERMS[tr.lang]), json.dumps(batch, ensure_ascii=False))))
         except RuntimeError:
             break
         except ValueError:  # not JSON: ask again
@@ -511,6 +713,7 @@ def run_md(src, out, langs):
         write_retype_yml(tr, src, dest)
         tr.save()
         print(f"{lang}: {len(files)} pages, {tr.sent} requests, {tr.failed} left English", file=sys.stderr)
+        report_review(tr)
         return tr
     with cf.ThreadPoolExecutor(len(langs) or 1) as ex:
         return list(ex.map(one, langs))
@@ -700,11 +903,22 @@ def run_html(src, out, langs, host):
             open(dest, "w", encoding="utf-8").write(html_page(tr, open(os.path.join(src, p), encoding="utf-8").read(), p, host))
         tr.save()
         print(f"{lang}: {len(pages)} pages, {tr.sent} requests, {tr.failed} left English", file=sys.stderr)
+        report_review(tr)
         return tr
     with cf.ThreadPoolExecutor(len(langs) or 1) as ex:
         done = list(ex.map(one, langs))
     seo(out, host, langs)
     return done
+
+
+def report_review(tr):
+    left = sum(1 for k in tr.used if tr.reviewed.get(k) != digest(tr.cache[k]))
+    print(f"{tr.lang}: {len(tr.fixes)} errors of meaning fixed, {left} of {len(tr.used)} pieces not reviewed yet"
+          + (f" (review stopped: {tr.review_error})" if tr.review_error else ""), file=sys.stderr)
+    if tr.review_error:
+        print(f"::warning::{tr.lang}: reviews stopped: {tr.review_error[:200]}", file=sys.stderr)
+    for kind, src, f in tr.fixes:
+        print(f"  [{tr.lang}] fixed {f.get('why', '')!s:.60}: {f['wrong'][:60]!r} -> {f['right'][:60]!r}", file=sys.stderr)
 
 
 # ---------------------------------------------------------------- search engines
@@ -765,6 +979,7 @@ if __name__ == "__main__":
     if not os.environ.get("OPENROUTER_TRANSLATE_KEY"):
         print("OPENROUTER_TRANSLATE_KEY is not set: using cached translations only", file=sys.stderr)
     done = run_md(a.src, a.out, langs) if a.mode == "md" else run_html(a.src, a.out, langs, a.host)
+    print(f"review: ${SPENT.usd:.2f} spent ({REVIEW_MODEL or 'off'}, budget ${REVIEW_BUDGET:.2f} for older translations)", file=sys.stderr)
     errors = {t.api_error for t in done if t.api_error}
     if errors:
         print("OpenRouter failed:", "; ".join(errors), file=sys.stderr)
