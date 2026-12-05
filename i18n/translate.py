@@ -43,6 +43,8 @@ Reply with the translation only: no preamble, no notes, no surrounding code fenc
 Keep every bit of structure exactly as it is: Markdown markers, list markers and indentation, table pipes and \
 columns, blank lines, HTML tags with their attributes, Retype markers (lines starting with +++, ===, !!!, and \
 {{.class}} or {{#id}} attributes), and tokens like ⟦C0⟧ (copy them unchanged, each on its own line).
+Keep the paragraphs as they are, one for one: translate the first line too (it is part of the text, not a title), \
+never merge, split, add or drop a paragraph, and keep a closing --- line.
 Translate link text and image alt text. Never change: text inside backticks, URLs and link targets, file paths, commands, config keys, environment \
 variables, version numbers, sizes and other numbers.
 Keep these names in English as written: zurg, rex (always lowercase), DMM, Debrid Media Manager, gatekeeper, \
@@ -80,7 +82,8 @@ class Translator:
     def cached(self, kind, text):
         k = self.key_of(kind, text)
         hit = self.cache.get(k)
-        if hit is not None and not wrong_language(hit, self.lang, text) and (kind != "md" or fences(hit) == fences(text)):
+        if hit is not None and not wrong_language(hit, self.lang, text) and (
+                kind != "md" or (fences(hit) == fences(text) and blocks(hit) == blocks(text))):
             self.used.add(k)
             return self.cache[k]
 
@@ -212,6 +215,13 @@ def fences(text):
     return sum(1 for l in text.split("\n") if l.lstrip().startswith(("```", "~~~")))
 
 
+def blocks(text):
+    """How many paragraphs (runs of lines between blank lines, a code block counting as one line) a section has.
+    The model left out the sentence that opens a section 172 times and a closing --- 193 times in the notes
+    cache, and wrote a line of its own on top of others; every one kept its code spans, links and tables."""
+    return sum(1 for p in re.split(r"\n[ \t]*\n", protect_code(text)[0]) if p.strip())
+
+
 def shape(text):
     """What a translation must keep: headings, tables, Retype markers, code spans, link targets, placeholders."""
     lines = text.split("\n")
@@ -223,6 +233,8 @@ def shape(text):
         "link targets": sorted(re.findall(r"\]\(([^)\s]+)", text)),
         "placeholders": sorted(re.findall(r"⟦C\d+⟧", text)),
         "code fences": fences(text),  # the model has wrapped its answer in a fence, then written a note and redone it
+        "paragraphs": blocks(text),
+        "bold": text.count("**") % 2,  # "**TV Shows»" and "**18 768`": a bold run the model never closed
     }
 
 
@@ -247,6 +259,20 @@ KANA = SCRIPT["ja"]
 # the model talking to itself: "Wait, I should not wrap in a code fence. Correct output:"
 CHATTER = re.compile(r"\b(code fence|preamble|correct output|correcting|translat\w*|I should|I need to|let me|here is the|"
                      r"here's the|the input)\b|^\W*(wait|hmm|oops|ah),", re.I | re.M)
+# Our retry hint ("An earlier translation was rejected: code spans differ. ... keep the structure exactly.")
+# came back translated as the last paragraph of 114 cached sections, in all nine languages.
+RETRY_ECHO = {
+    "zh": r"(译文|翻译).{0,12}(拒绝|退回|驳回)",
+    "es": r"traducción (anterior|previa) (fue|ha sido) rechazada",
+    "ar": r"(رُ?فضت|تم رفض) (ال)?ترجمة (ال)?سابقة",
+    "id": r"terjemahan sebelumnya ditolak",
+    "pt": r"tradução anterior foi (rejeitada|recusada)",
+    "fr": r"traduction (précédente|antérieure) a été (rejetée|refusée)",
+    "ja": r"(以前|前回|先ほど)の翻訳は.{0,40}(却下|差し戻)",
+    "ru": r"предыдущий перевод был отклон[её]н",
+    "de": r"(frühere|vorherige) Übersetzung wurde (abgelehnt|zurückgewiesen)",
+}
+RETRY_ECHO = {l: re.compile(p, re.I) for l, p in RETRY_ECHO.items()}
 ROMANCE = re.compile(r"\b(de|la|las|el|los|en|y|que|con|del|por|le|les|du|des|et|em|um|uma)\b", re.I)
 
 
@@ -264,6 +290,8 @@ def wrong_language(out, lang, src=None):
         new = {w.lower() for w in LATIN_WORD.findall(t)} - {w.lower() for w in LATIN_WORD.findall(src)}
         if new:
             return f"not in {LANGS[lang][0]}: {' '.join(sorted(new))[:40]}"
+    if lang in RETRY_ECHO and (m := RETRY_ECHO[lang].search(out)) and (src is None or "translation was rejected" not in src.lower()):
+        return f"our retry hint, translated: {m.group(0)}"
     for m in CHATTER.finditer(t):
         if src is None or m.group(0).lower() not in src.lower():
             return f"the model's own note: {m.group(0)}"
@@ -365,8 +393,10 @@ def translate_md_chunk(tr, chunk):
             out = lead + restore_code(out.strip("\n"), blocks) + trail
             tr.store("md", chunk, out)
             return out
-        user = (f"{masked}\n\n(An earlier translation was rejected: {err}. Reply with the {tr.name} translation only, "
-                "without repeating the English, and keep the structure exactly.)")
+        # in the system prompt, never beside the text: there the model translated the hint along with the section
+        system = (RULES.format(lang=tr.name) + f"\n\nAn earlier translation of this text was rejected: {err}. Reply with "
+                  f"the {tr.name} translation only, without repeating the English, and keep the structure exactly. "
+                  "Do not mention this rejection in your reply.")
     pieces = paragraphs(chunk) if tr.key and not tr.api_error else []
     if len(pieces) > 1:  # a long section the model keeps breaking goes again a paragraph at a time
         outs = [translate_md_chunk(tr, p) for p in pieces]

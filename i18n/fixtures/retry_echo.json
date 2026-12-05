@@ -1,0 +1,86 @@
+[
+ {
+  "lang": "zh",
+  "page": "zurg/guides/subtitles.md",
+  "src": "\nBazarr finds subtitles for what Sonarr and Radarr import and saves each one next to its video. With zurg the video sits in `__magic__`, and so does the subtitle. Plex and Jellyfin libraries pointed at `__magic__` read it like any subtitle on disk, and rex shows it too, as **English (SRT External)** in the subtitle menu.\n\nThis needs zurg and rex from the 2026-10-24 nightly or later.\n\nEverything below was tested on 2026-10-23 with Radarr `6.3.0.10514`, the current `lscr.io/linuxserver/bazarr` image, zurg and rex of that day, and a Real-Debrid account.\n",
+  "text": "\nBazarr 为 Sonarr 和 Radarr 导入的内容查找字幕，并把每个字幕文件保存在对应视频旁边。使用 zurg 时，视频位于 `__magic__` 中，字幕也在那里。指向 `__magic__` 的 Plex 和 Jellyfin 媒体库会像读取磁盘上的任何字幕一样读取它，rex 也会在字幕菜单中显示它，名称为 **English (SRT External)**。\n\n这需要 2026-10-24 或之后的 zurg 和 rex 每日构建版本。\n\n以下所有内容均于 2026-10-23 测试，使用 Radarr `6.3.0.10514`、当前的 `lscr.io/linuxserver/bazarr` 镜像、当日的 zurg 和 rex，以及一个 Real-Debrid 账户。\n\n(之前的译文因代码片段不一致被拒绝：代码片段不一致。请保持结构完全不变。)\n",
+  "fixed": "\nBazarr 为 Sonarr 和 Radarr 导入的内容查找字幕，并把每个字幕文件保存在对应视频旁边。使用 zurg 时，视频位于 `__magic__` 中，字幕也在那里。指向 `__magic__` 的 Plex 和 Jellyfin 媒体库会像读取磁盘上的任何字幕一样读取它，rex 也会在字幕菜单中显示它，名称为 **English (SRT External)**。\n\n这需要 2026-10-24 或之后的 zurg 和 rex 每日构建版本。\n\n以下所有内容均于 2026-10-23 测试，使用 Radarr `6.3.0.10514`、当前的 `lscr.io/linuxserver/bazarr` 镜像、当日的 zurg 和 rex，以及一个 Real-Debrid 账户。\n"
+ },
+ {
+  "lang": "zh",
+  "page": "zurg/guides/docker-compose.md",
+  "src": "\nFollow [rex with zurg](../../rex/with-zurg.md) from [D3](../../rex/with-zurg.md#d3-add-it-to-a-plex-account) to [D5](../../rex/with-zurg.md#d5-watch), with `32500` wherever it says `32400`. For example zurg's line is `rex_url: http://192.168.1.20:32500`, with rex's LAN IP. Your Plex apps then list both servers: [step 2 of rex with zurg](../../rex/with-zurg.md#step-2-install-rex) says how to tell them apart.\n",
+  "text": "\n按照 [rex 搭配 zurg](../../rex/with-zurg.md) 中从 [D3](../../rex/with-zurg.md#d3-add-it-to-a-plex-account) 到 [D5](../../rex/with-zurg.md#d5-watch) 的步骤操作，只是凡是写 `32400` 的地方都改用 `32500`。例如 zurg 的那一行是 `rex_url: http://192.168.1.20:32500`，IP 用 rex 的局域网 IP。这样你的 Plex 应用就会同时列出两个服务器：[rex 搭配 zurg 的第 2 步](../../rex/with-zurg.md#step-2-install-rex) 说明了如何区分它们。\n\n（之前的译文被拒绝了：代码片段有差异（`32400`）。请保持结构完全不变。）\n",
+  "fixed": "\n按照 [rex 搭配 zurg](../../rex/with-zurg.md) 中从 [D3](../../rex/with-zurg.md#d3-add-it-to-a-plex-account) 到 [D5](../../rex/with-zurg.md#d5-watch) 的步骤操作，只是凡是写 `32400` 的地方都改用 `32500`。例如 zurg 的那一行是 `rex_url: http://192.168.1.20:32500`，IP 用 rex 的局域网 IP。这样你的 Plex 应用就会同时列出两个服务器：[rex 搭配 zurg 的第 2 步](../../rex/with-zurg.md#step-2-install-rex) 说明了如何区分它们。\n"
+ },
+ {
+  "lang": "es",
+  "page": "zurg/guides/whisparr.md",
+  "src": "\nWhisparr is Radarr for adult films and scenes. It uses zurg as its qBittorrent client. Grabs go to your debrid\naccount. Importing only renames a path inside `__magic__`; nothing is downloaded or copied.\n\nEverything below was tested on 2026-10-23 with Whisparr `3.6.5.1886` (the `ghcr.io/hotio/whisparr:v3` image), Prowlarr, zurg built from that day's `main` and a Real-Debrid account. A 17 GB film was grabbed, imported and played back from the mount.\n",
+  "text": "\nWhisparr es Radarr para películas y escenas para adultos. Usa zurg como su cliente de qBittorrent. Los envíos van a tu cuenta de debrid. Importar solo renombra una ruta dentro de `__magic__`; no se descarga ni se copia nada.\n\nTodo lo que aparece a continuación se probó el 2026-10-23 con Whisparr `3.6.5.1886` (la imagen `ghcr.io/hotio/whisparr:v3`), Prowlarr, zurg compilado desde la rama `main` de ese día y una cuenta de Real-Debrid. Se envió una película de 17 GB, se importó y se reprodujo desde el montaje.\n\n(Una traducción anterior fue rechazada: los fragmentos de código no coinciden. Mantén la estructura exactamente igual.)\n",
+  "fixed": "\nWhisparr es Radarr para películas y escenas para adultos. Usa zurg como su cliente de qBittorrent. Los envíos van a tu cuenta de debrid. Importar solo renombra una ruta dentro de `__magic__`; no se descarga ni se copia nada.\n\nTodo lo que aparece a continuación se probó el 2026-10-23 con Whisparr `3.6.5.1886` (la imagen `ghcr.io/hotio/whisparr:v3`), Prowlarr, zurg compilado desde la rama `main` de ese día y una cuenta de Real-Debrid. Se envió una película de 17 GB, se importó y se reprodujo desde el montaje.\n"
+ },
+ {
+  "lang": "es",
+  "page": "zurg/internals/qbittorrent-client-contract.md",
+  "src": "\nResponse: plain text, `v` stripped from the front (`:83`). Comment: `// eg \"4.2alpha\"`.\n\n**Never called.** It is on the interface (`QBittorrentProxySelector.cs:13`) with no caller anywhere in\n`QBittorrent.cs` (verified against every `Proxy.`/`_proxySelector.` reference, `:49-741`). Implement it\nanyway — it costs nothing and a human poking the shim will reach for it.\n",
+  "text": "\nRespuesta: texto plano, sin la `v` al principio (`:83`). Comentario: `// eg \"4.2alpha\"`.\n\n**Nunca se llama.** Está en la interfaz (`QBittorrentProxySelector.cs:13`) sin ningún llamador en\n`QBittorrent.cs` (verificado contra cada referencia a `Proxy.` y `_proxySelector.`, `:49-741`). Implémentalo\nigualmente: no cuesta nada, y una persona que toque el shim va a buscarlo.\n\n(Una traducción anterior fue rechazada: los fragmentos de código no coincidían. Mantén la estructura exactamente.)\n",
+  "fixed": "\nRespuesta: texto plano, sin la `v` al principio (`:83`). Comentario: `// eg \"4.2alpha\"`.\n\n**Nunca se llama.** Está en la interfaz (`QBittorrentProxySelector.cs:13`) sin ningún llamador en\n`QBittorrent.cs` (verificado contra cada referencia a `Proxy.` y `_proxySelector.`, `:49-741`). Implémentalo\nigualmente: no cuesta nada, y una persona que toque el shim va a buscarlo.\n"
+ },
+ {
+  "lang": "ar",
+  "page": "zurg/reference/cli.md",
+  "src": "\nPulls a shared library into your watch folder. It follows a share's `manifest.json` from a URL or a local path. Each NZB is checked against the hash in the manifest before it is written. Your own news accounts fetch the bytes.\n\n```\nzurg nzb-sync https://example.com/share/manifest.json\n```\n\nIt only adds. Entries you already have are skipped and a share never deletes anything. Two shares of the same releases dedupe by content hash.\n\n| Flag | What it does |\n|---|---|\n| `--into` | The watch folder to write into. Defaults to `nzbs`. |\n| `--dry-run` | Reports what it would write and writes nothing. |\n",
+  "text": "\nيسحب مكتبة مشتركة إلى مجلد المراقبة لديك. يتبع ملف `manifest.json` الخاص بالمشاركة، سواء كان من رابط أو من مسار محلي. يُتحقق من كل ملف NZB مقابل قيمة الـ hash الموجودة في الـ manifest قبل كتابته. حساباتك الخاصة على مزودي الأخبار هي التي تجلب البيانات.\n\n```\nzurg nzb-sync https://example.com/share/manifest.json\n```\n\nهو يضيف فقط. الإدخالات الموجودة لديك تُتخطى، ولا تحذف المشاركة أي شيء أبداً. إذا كانت مشاركتان تحتويان على الإصدارات نفسها، تُزال النسخ المكررة بالاعتماد على hash المحتوى.\n\n| العلم | ما الذي يفعله |\n|---|---|\n| `--into` | مجلد المراقبة الذي تُكتب إليه الملفات. الافتراضي `nzbs`. |\n| `--dry-run` | يُبلغ عما كان سيكتبه، ولا يكتب أي شيء. |\n\n(رُفضت ترجمة سابقة: العناصر النائبة مختلفة. حافظ على البنية تماماً.)\n",
+  "fixed": "\nيسحب مكتبة مشتركة إلى مجلد المراقبة لديك. يتبع ملف `manifest.json` الخاص بالمشاركة، سواء كان من رابط أو من مسار محلي. يُتحقق من كل ملف NZB مقابل قيمة الـ hash الموجودة في الـ manifest قبل كتابته. حساباتك الخاصة على مزودي الأخبار هي التي تجلب البيانات.\n\n```\nzurg nzb-sync https://example.com/share/manifest.json\n```\n\nهو يضيف فقط. الإدخالات الموجودة لديك تُتخطى، ولا تحذف المشاركة أي شيء أبداً. إذا كانت مشاركتان تحتويان على الإصدارات نفسها، تُزال النسخ المكررة بالاعتماد على hash المحتوى.\n\n| العلم | ما الذي يفعله |\n|---|---|\n| `--into` | مجلد المراقبة الذي تُكتب إليه الملفات. الافتراضي `nzbs`. |\n| `--dry-run` | يُبلغ عما كان سيكتبه، ولا يكتب أي شيء. |\n"
+ },
+ {
+  "lang": "ar",
+  "page": "zurg/internals/torrent-lifecycle.md",
+  "src": "\nThe stage enum the shim will speak is `resolving-metadata` `queued` `downloading` `stalled-no-peers`\n`finalizing` `done` `failed` and the empty string for unknown.\n",
+  "text": "\nقائمة القيم (enum) التي سيتحدث بها الـ shim هي `resolving-metadata` `queued` `downloading` `stalled-no-peers`\n`finalizing` `done` `failed` والسلسلة النصية الفارغة (empty string) للحالة غير المعروفة.\n\n(رُفضت ترجمة سابقة: مقاطع الكود لم تتطابق. حافظ على البنية تماماً كما هي.)\n",
+  "fixed": "\nقائمة القيم (enum) التي سيتحدث بها الـ shim هي `resolving-metadata` `queued` `downloading` `stalled-no-peers`\n`finalizing` `done` `failed` والسلسلة النصية الفارغة (empty string) للحالة غير المعروفة.\n"
+ },
+ {
+  "lang": "id",
+  "page": "zurg/guides/jellyfin.md",
+  "src": "- Config keys ([`config.md`](../reference/config.md), `config.example.yml`): `jellyfin_server_url` (string, default `\"\"`), `jellyfin_token` (string, default `\"\"`). Both ship commented out in `config.example.yml` and are absent from `config.simple.yml`. `mount_path` must be set or media scanning (including Jellyfin) is disabled (`pkg/scan/scanner.go`).\n- Values are persisted in `config.yml` via the dashboard (`updateConfigFileAtomic`); there is no separate Jellyfin data file. The fields and their `Get`/`Set` helpers live on `zurgConfig` in `internal/config/config.go`; `ZurgConfigV1` (`internal/config/filters.go`) embeds that struct inline.\n",
+  "text": "- Kunci konfigurasi ([`config.md`](../reference/config.md), `config.example.yml`): `jellyfin_server_url` (string, default `\"\"`), `jellyfin_token` (string, default `\"\"`). Keduanya dikomentari di `config.example.yml` dan tidak ada di `config.simple.yml`. `mount_path` harus diisi, kalau tidak pemindaian media (termasuk Jellyfin) akan dinonaktifkan (`pkg/scan/scanner.go`).\n- Nilainya disimpan di `config.yml` lewat dashboard (`updateConfigFileAtomic`); tidak ada file data Jellyfin terpisah. Field-field dan helper `Get`/`Set`-nya ada di `zurgConfig` di `internal/config/config.go`; `ZurgConfigV1` (`internal/config/filters.go`) menyematkan struct itu secara inline.\n\n(Terjemahan sebelumnya ditolak: code span berbeda (`Get`). Pertahankan struktur persis seperti aslinya.)\n",
+  "fixed": "- Kunci konfigurasi ([`config.md`](../reference/config.md), `config.example.yml`): `jellyfin_server_url` (string, default `\"\"`), `jellyfin_token` (string, default `\"\"`). Keduanya dikomentari di `config.example.yml` dan tidak ada di `config.simple.yml`. `mount_path` harus diisi, kalau tidak pemindaian media (termasuk Jellyfin) akan dinonaktifkan (`pkg/scan/scanner.go`).\n- Nilainya disimpan di `config.yml` lewat dashboard (`updateConfigFileAtomic`); tidak ada file data Jellyfin terpisah. Field-field dan helper `Get`/`Set`-nya ada di `zurgConfig` di `internal/config/config.go`; `ZurgConfigV1` (`internal/config/filters.go`) menyematkan struct itu secara inline.\n"
+ },
+ {
+  "lang": "pt",
+  "page": "zurg/guides/docker-compose.md",
+  "src": "\nCompare it with the one above. What matters most: zurg binds `/zurg_mnt` with `rshared`, Plex binds the same `/zurg_mnt` with `rslave`, and rex uses the `ghcr.io/debridmediamanager/rex` image with `network_mode: host`. A service named `rex` that runs `plexinc/pms-docker` is just a second Plex Media Server, not rex.\n",
+  "text": "\nCompare com a de cima. O que mais importa: o zurg monta `/zurg_mnt` com `rshared`, o Plex monta o mesmo `/zurg_mnt` com `rslave`, e o rex usa a imagem `ghcr.io/debridmediamanager/rex` com `network_mode: host`. Um serviço chamado `rex` que roda `plexinc/pms-docker` é só um segundo Plex Media Server, não é o rex.\n\n(Uma tradução anterior foi rejeitada: os trechos de código diferem (`/zurg_mnt`). Mantenha a estrutura exatamente igual.)\n",
+  "fixed": "\nCompare com a de cima. O que mais importa: o zurg monta `/zurg_mnt` com `rshared`, o Plex monta o mesmo `/zurg_mnt` com `rslave`, e o rex usa a imagem `ghcr.io/debridmediamanager/rex` com `network_mode: host`. Um serviço chamado `rex` que roda `plexinc/pms-docker` é só um segundo Plex Media Server, não é o rex.\n"
+ },
+ {
+  "lang": "ja",
+  "page": "zurg/reference/changelog.md",
+  "src": "\nWhen Real-Debrid refuses to re-add a release during repair, zurg now checks the\nrelease's name and its file names against the published filename rules. A\nrelease the rules block is marked infringing for good. Any other refusal is\ntreated as Real-Debrid slowing down adds, and the release stays in line for the\nnext repair pass instead of being retired.\n",
+  "text": "\nReal-Debrid が repair 中に release の再追加を拒否した場合、zurg は今、その release の名前と\nファイル名を公開されているファイル名ルールと照らし合わせて確認します。ルールに引っかかった\nrelease は、infringing（権利侵害）として恒久的にマークされます。それ以外の拒否は、\nReal-Debrid が追加処理を遅くしているものとして扱われます。その release は削除されず、\n次の repair パスまで順番待ちのままになります。\n\n（以前の翻訳はコードスパンが一致しないとして却下されました。構造はそのまま維持してください。）\n",
+  "fixed": "\nReal-Debrid が repair 中に release の再追加を拒否した場合、zurg は今、その release の名前と\nファイル名を公開されているファイル名ルールと照らし合わせて確認します。ルールに引っかかった\nrelease は、infringing（権利侵害）として恒久的にマークされます。それ以外の拒否は、\nReal-Debrid が追加処理を遅くしているものとして扱われます。その release は削除されず、\n次の repair パスまで順番待ちのままになります。\n"
+ },
+ {
+  "lang": "ja",
+  "page": "zurg/internals/naming.md",
+  "src": "\n`internal/torrent/manager.go`. VisibleName(key, file) is the single authority\nfor the name the mount shows and the name a lookup must match: a File.Rename\nwhen there is one and `ignore_renames` is false, otherwise the SelectedFiles\nkey, which already carries the tag of section 4. GetFilename returns\n`filepath.Base(file.Path)` instead and so throws that tag away — display and\nlookup must both go through VisibleName, or a request for a tagged name\nresolves to nothing while N files share one bare name.\n\n",
+  "text": "\n`internal/torrent/manager.go`。VisibleName(key, file) は、マウントに表示される名前と、ルックアップが一致させるべき名前を決める唯一の基準です。File.Rename があり、\nかつ `ignore_renames` が false の場合はそれを使います。それ以外の場合は SelectedFiles のキーを使い、\nこのキーにはすでにセクション 4 のタグが含まれています。GetFilename は代わりに `filepath.Base(file.Path)` を返すので、\nそのタグが失われます。表示もルックアップも、両方とも VisibleName を通す必要があります。\nそうしないと、タグ付きの名前へのリクエストが何も見つからず、\nN 個のファイルが同じ素の名前を共有してしまいます。\n\n（前回の翻訳は却下されました：コードスパンが一致していませんでした。構造をそのまま維持してください。）\n\n",
+  "fixed": "\n`internal/torrent/manager.go`。VisibleName(key, file) は、マウントに表示される名前と、ルックアップが一致させるべき名前を決める唯一の基準です。File.Rename があり、\nかつ `ignore_renames` が false の場合はそれを使います。それ以外の場合は SelectedFiles のキーを使い、\nこのキーにはすでにセクション 4 のタグが含まれています。GetFilename は代わりに `filepath.Base(file.Path)` を返すので、\nそのタグが失われます。表示もルックアップも、両方とも VisibleName を通す必要があります。\nそうしないと、タグ付きの名前へのリクエストが何も見つからず、\nN 個のファイルが同じ素の名前を共有してしまいます。\n\n"
+ },
+ {
+  "lang": "ru",
+  "page": "zurg/internals/e2e-test.md",
+  "src": "\n`rename_integration.sh`, `tag_stats_integration.sh` and\n`test_repair_verification.sh` are not run by `make integration-test`. They still\ncarry their own copies of the pre-`lib.sh` helpers. Port them onto `lib.sh` and\ngive them non-colliding ports before wiring them in.\n",
+  "text": "\n`rename_integration.sh`, `tag_stats_integration.sh` и\n`test_repair_verification.sh` не запускаются через `make integration-test`. В них всё ещё есть собственные копии вспомогательных функций из времён до `lib.sh`. Перенесите их на `lib.sh` и назначьте им непересекающиеся порты, прежде чем подключать их к запуску.\n\n(Предыдущий перевод был отклонён: фрагменты в обратных кавычках (code spans) не совпали. Сохраняйте структуру в точности.)\n",
+  "fixed": "\n`rename_integration.sh`, `tag_stats_integration.sh` и\n`test_repair_verification.sh` не запускаются через `make integration-test`. В них всё ещё есть собственные копии вспомогательных функций из времён до `lib.sh`. Перенесите их на `lib.sh` и назначьте им непересекающиеся порты, прежде чем подключать их к запуску.\n"
+ },
+ {
+  "lang": "de",
+  "page": "zurg/guides/docker-compose.md",
+  "src": "\nCompare it with the one above. What matters most: zurg binds `/zurg_mnt` with `rshared`, Plex binds the same `/zurg_mnt` with `rslave`, and rex uses the `ghcr.io/debridmediamanager/rex` image with `network_mode: host`. A service named `rex` that runs `plexinc/pms-docker` is just a second Plex Media Server, not rex.\n",
+  "text": "\nVergleiche es mit dem oben stehenden. Am wichtigsten ist: zurg bindet `/zurg_mnt` mit `rshared`, Plex bindet dasselbe `/zurg_mnt` mit `rslave`, und rex verwendet das Image `ghcr.io/debridmediamanager/rex` mit `network_mode: host`. Ein Dienst namens `rex`, der `plexinc/pms-docker` ausführt, ist nur ein zweiter Plex Media Server, nicht rex.\n\n(Eine frühere Übersetzung wurde abgelehnt: Code-Spans unterscheiden sich (`plexinc/pms-docker`). Behalte die Struktur exakt bei.)\n",
+  "fixed": "\nVergleiche es mit dem oben stehenden. Am wichtigsten ist: zurg bindet `/zurg_mnt` mit `rshared`, Plex bindet dasselbe `/zurg_mnt` mit `rslave`, und rex verwendet das Image `ghcr.io/debridmediamanager/rex` mit `network_mode: host`. Ein Dienst namens `rex`, der `plexinc/pms-docker` ausführt, ist nur ein zweiter Plex Media Server, nicht rex.\n"
+ }
+]

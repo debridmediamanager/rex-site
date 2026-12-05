@@ -58,6 +58,30 @@ assert T.check("How translations work", "Cara kerja terjemahan (translations)", 
 note = next(c for c in cases if "Wait, I should not wrap" in c["text"])
 tr = T.Translator(note["lang"]); tr.store("md", note["src"], note["text"])
 assert tr.cached("md", note["src"]) is None
+# Our retry hint came back translated as a last paragraph ("(Una traducción anterior fue rechazada: ...)") in 114
+# cached sections of notes, in all nine languages. Real ones: rejected as new replies and as cache hits; the same
+# sections without that paragraph pass.
+fixtures = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
+for c in json.load(open(os.path.join(fixtures, "retry_echo.json"), encoding="utf-8")):
+    assert "retry hint" in (T.check(c["src"], c["text"], c["lang"]) or ""), (c["lang"], c["page"])
+    assert T.check(c["src"], c["fixed"], c["lang"]) is None, (c["lang"], c["page"], T.check(c["src"], c["fixed"], c["lang"]))
+    tr = T.Translator(c["lang"]); tr.store("md", c["src"], c["text"])
+    assert tr.cached("md", c["src"]) is None
+    tr.store("md", c["src"], c["fixed"])
+    assert tr.cached("md", c["src"]) == c["fixed"]
+assert T.check("An earlier translation was rejected by the reviewer.", "Eine frühere Übersetzung wurde abgelehnt, vom Prüfer.", "de") is None
+# A reply that lost a paragraph or gained one: the sentence that opens a section ("No server needed for any of
+# these.", "Stop rex for good:"), a closing ---, a line the model made up. Real cached replies from notes; code
+# spans, links, tables and markers were all intact, so nothing caught them.
+for c in json.load(open(os.path.join(fixtures, "lost_paragraphs.json"), encoding="utf-8")):
+    assert T.check(c["src"], c["text"], c["lang"]) == "paragraphs differ", (c["lang"], c["page"], T.check(c["src"], c["text"], c["lang"]))
+    tr = T.Translator(c["lang"]); tr.store("md", c["src"], c["text"])
+    assert tr.cached("md", c["src"]) is None
+assert T.blocks("One.\n\n```bash\na\n\nb\n```\n\n---\n") == 3  # a blank line inside a code block is not a break
+assert T.check("Intro.\n\nMore `x`.\n\n---", "Einleitung.\n\nMehr `x`.\n\n---", "de") is None
+# A bold run left open (real Russian reply: "**Movies** или **TV Shows», пока") is rejected.
+assert T.check("Back to **Movies** or **TV Shows**, until", "в **Movies** или **TV Shows», пока", "ru") == "bold differ"
+assert T.check("Back to **Movies** or **TV Shows**, until", "в **Movies** или **TV Shows**, пока", "ru") is None
 # Short replies are told by script: zurg-site's Japanese page showed "Kostenlos" for "Free". Kept names pass.
 assert T.check("Free for everyone", "Kostenlos für alle", "ja") and T.check("Free", "Kostenlos", "zh")
 assert T.check("Plex Media Server", "Plex Media Server", "ja") is None and T.check("Free", "無料", "ja") is None

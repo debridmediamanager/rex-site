@@ -1,0 +1,26 @@
+[
+ {
+  "lang": "zh",
+  "page": "guides/glossary.md",
+  "src": "\nNo server needed for any of these.\n\n| Name | What it does |\n|---|---|\n| [DMM Cast](https://debridmediamanager.com/stremio) | A Stremio addon that plays releases from your debrid or Easynews account. It works in Nuvio too |\n| [DMM Kodi addon](https://debridmediamanager.com/kodi) | Browse, search and play from your debrid or Easynews account inside Kodi |\n| [DMM Mobile](https://debridmediamanager.com/mobile) | DMM's app: the films and shows in your debrid account, played on an Android phone, tablet or TV, or an iPhone or iPad through AltStore or SideStore |\n| [DMM Watch](../dmm/index.md#what-the-buttons-on-a-release-mean) | A button on DMM that opens a file in your own player, like VLC or Infuse |\n",
+  "text": "\n| Name | What it does |\n|---|---|\n| [DMM Cast](https://debridmediamanager.com/stremio) | 一个 Stremio 插件，用于播放你的 debrid 或 Easynews 账户中的资源。它也适用于 Nuvio |\n| [DMM Kodi addon](https://debridmediamanager.com/kodi) | 在 Kodi 中浏览、搜索并播放你的 debrid 或 Easynews 账户中的内容 |\n| [DMM Mobile](https://debridmediamanager.com/mobile) | DMM 的应用：在 Android 手机、平板或电视上播放你的 debrid 账户中的电影和剧集，iPhone 或 iPad 可通过 AltStore 或 SideStore 使用 |\n| [DMM Watch](../dmm/index.md#what-the-buttons-on-a-release-mean) | DMM 上的一个按钮，可在你自己的播放器中打开文件，例如 VLC 或 Infuse |\n"
+ },
+ {
+  "lang": "zh",
+  "page": "rex/any-source.md",
+  "src": "\nStop rex for good:\n\n+++ Linux\n```bash\nsystemctl --user disable --now rex && rm ~/.config/systemd/user/rex.service\n```\n+++ macOS\n```bash\nlaunchctl unload ~/Library/LaunchAgents/com.rex.plist && rm ~/Library/LaunchAgents/com.rex.plist\n```\n+++ Windows\nIn PowerShell as administrator:\n\n```powershell\nUnregister-ScheduledTask rex -Confirm:$false; Stop-Process -Name rex\nRemove-NetFirewallRule -DisplayName rex, \"rex discovery\"\n```\n+++ Docker\n```bash\ncd ~/rex && docker compose down\n```\n+++\n\nThen stop your app pushing to rex. In app.plex.tv as the fresh account, open **Settings**, **Authorized Devices**, filter by **Servers** and remove rex. Remove your router's port forward (or IPv6 firewall rule), and delete rex's folder.\n",
+  "text": "\n+++ Linux\n```bash\nsystemctl --user disable --now rex && rm ~/.config/systemd/user/rex.service\n```\n+++ macOS\n```bash\nlaunchctl unload ~/Library/LaunchAgents/com.rex.plist && rm ~/Library/LaunchAgents/com.rex.plist\n```\n+++ Windows\n在管理员身份运行的 PowerShell 中：\n\n```powershell\nUnregister-ScheduledTask rex -Confirm:$false; Stop-Process -Name rex\nRemove-NetFirewallRule -DisplayName rex, \"rex discovery\"\n```\n+++ Docker\n```bash\ncd ~/rex && docker compose down\n```\n+++\n\n然后停止你的应用向 rex 推送内容。在 app.plex.tv 中，用新账号打开 **Settings**，进入 **Authorized Devices**，按 **Servers** 筛选，然后移除 rex。删除路由器上的端口转发（或 IPv6 防火墙规则），并删除 rex 的文件夹。\n"
+ },
+ {
+  "lang": "ja",
+  "page": "zurg/reference/changelog.md",
+  "src": "\nDeleting a file or release while a restore is still checking its link now waits\nfor that check and then wins. A library refresh that was already running can no\nlonger bring back a release you just deleted.\n",
+  "text": "\n削除ですか、それとも復元を実行しているか、もう一度整理して書いた内容について答えてください。\n\nリリースや file を削除するとき、その復元がまだリンクを確認している最中でも、今は確認が終わるまで待ってから削除が勝つようになりました。すでに走っていたライブラリの更新で、削除したばかりのリリースが戻ってくることもなくなります。\n"
+ },
+ {
+  "lang": "zh",
+  "page": "zurg/guides/usenet.md",
+  "src": "\nJellyfin and Emby take `jellyfin_server_url` / `jellyfin_token` and `emby_server_url` / `emby_token` and get the same scan notifications; see [jellyfin.md](jellyfin.md). Infuse can point at `http://<host>:9999/dav/` directly and skip rclone entirely.\n\n---\n",
+  "text": "\nJellyfin 和 Emby 使用 `jellyfin_server_url` / `jellyfin_token` 以及 `emby_server_url` / `emby_token`，收到的扫描通知相同；详见 [jellyfin.md](jellyfin.md)。Infuse 可以直接指向 `http://<host>:9999/dav/`，完全不需要 rclone。\n"
+ }
+]
