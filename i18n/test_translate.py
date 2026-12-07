@@ -150,7 +150,6 @@ with tempfile.TemporaryDirectory() as site:
 # reviewer's real replies: "nicht schon abgelehnt" (de) said the opposite of "already rejected", ウォッチリスト
 # (ja) was a watch list, not the wanted list, and 2750 万 (zh) was 27.5 million for 27.6 million.
 errors = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "meaning_errors.json"), encoding="utf-8"))
-T.SPENT.left = 100.0  # offline: the key's remaining limit, as /api/v1/key would answer
 for c in errors:
     tr = T.Translator(c["lang"]); tr.key, tr.reviewed, asked = "offline", {}, []
     tr.ask = lambda *a, **k: asked.append(k.get("model")) or c["reply"]
@@ -175,15 +174,52 @@ assert T.apply_fixes(text, [{"wrong": "e", "right": "x"}], ok)[0] == text  # amb
 assert T.apply_fixes(text, [{"wrong": "`zurg setup`", "right": "zurg setup"}], ok)[0] == text  # breaks a code span
 assert T.apply_fixes(text, [{"wrong": "erledigt.", "right": "erledigt.\n\nNoch ein Absatz."}], ok)[0] == text  # adds a paragraph
 
-# Older translations are reviewed only within the run's budget and while the key keeps its reserve.
+# Older translations are reviewed only within the run's budget.
 tr = T.Translator("de"); tr.key, tr.reviewed, asked = "offline", {}, []
 tr.ask = lambda *a, **k: asked.append(1) or '{"fixes": []}'
 tr.cache[tr.key_of("md", src)] = text
 T.SPENT.usd = T.REVIEW_BUDGET
 assert T.translate_md_chunk(tr, src) == text and not asked and not tr.is_reviewed("md", src)
-T.SPENT.usd, T.SPENT.left = 0.0, T.REVIEW_RESERVE
-assert T.translate_md_chunk(tr, src) == text and not asked
-T.SPENT.left = 100.0
+T.SPENT.usd = 0.0
 assert T.translate_md_chunk(tr, src) == text and asked and tr.is_reviewed("md", src)
+
+# Real Claude API replies (2026-12-07): a review is read and its cost counted from the tokens (791 in, 72 out at
+# Opus 5.5's $4/$20), and a reply cut off at max_tokens fails only its piece. Needs the SDK: pip install anthropic.
+import anthropic
+from anthropic.types import Message
+from anthropic.types.beta import BetaMessage
+replies = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "claude_replies.json"), encoding="utf-8"))
+
+class Stream:
+    def __init__(self, message): self.message = message
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def get_final_message(self): return self.message
+
+class Fake:
+    def __init__(self, review, translate):
+        self.beta = type("B", (), {"messages": type("M", (), {"stream": lambda _, **k: Stream(review)})()})()
+        self.messages = type("M", (), {"stream": lambda _, **k: Stream(translate)})()
+
+tr = T.Translator("de"); tr.key = "offline"
+tr.client = Fake(BetaMessage.model_validate(replies["review"]), Message.model_validate(replies["cut_off"]))
+T.SPENT.usd = 0.0
+fixes = json.loads(tr.ask("system", "user", model=T.REVIEW_MODEL))["fixes"]
+assert fixes[0]["wrong"] == "Es ist nicht schon erledigt." and fixes[0]["right"] == "Es ist schon erledigt."
+assert abs(T.SPENT.usd - (791 * 4 + 72 * 20) / 1e6) < 1e-9
+assert tr.ask("system", "user") == "" and tr.api_error is None  # max_tokens: this piece only
+assert T.cost("claude-haiku-5-5", Message.model_validate(replies["cut_off"]).usage) == (802 * 0.10 + 12 * 0.50) / 1e6
+
+# A refused key or no credit stops translating at once (exit 4); it is not retried.
+import httpx2  # the SDK's HTTP client since anthropic 1.0
+def refuse(**k):
+    raise anthropic.BadRequestError("Your credit balance is too low", response=httpx2.Response(
+        400, request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages")), body=None)
+tr = T.Translator("de"); tr.key = "offline"; tr.client = Fake(None, None)
+tr.client.messages = type("M", (), {"stream": lambda _, **k: refuse(**k)})()
+try:
+    tr.ask("system", "user"); raise AssertionError("no error")
+except RuntimeError:
+    assert tr.api_error.startswith("Claude API 400") and tr.sent == 0
 
 print("translate.py: all checks pass")

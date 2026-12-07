@@ -9,15 +9,16 @@ The same file is in notes, zurg-site and rex-site (i18n/translate.py). Change it
 
 Every English piece (a Markdown section, an HTML text block, an attribute) is translated once and kept in
 i18n/cache/<lang>.json under a hash of its text, so a push only pays for the pieces it changed. Without
-OPENROUTER_TRANSLATE_KEY nothing is sent: cached pieces are used and the rest stay English. A piece whose
+ANTHROPIC_TRANSLATE_KEY nothing is sent: cached pieces are used and the rest stay English. A piece whose
 translation breaks code, links, tables or markup is retried, then left English. A stronger model then reads every
 new translation beside its English and corrects errors of meaning (a reversed statement, a wrong number or term, a
 dropped clause) before it is cached; translations cached before that are reviewed a few dollars' worth per run
 (TRANSLATE_REVIEW_BUDGET), and i18n/cache/<lang>.reviewed.json records what has been. Exit code 3 means some
-pieces stayed English; 4 means OpenRouter itself failed (key, limit, outage). Both only after every output file
-has been written.
+pieces stayed English; 4 means the Claude API itself failed (key, credit, outage). Both only after every output
+file has been written. The models are called through the Claude API (pip install anthropic) with
+ANTHROPIC_TRANSLATE_KEY (a repository secret); OpenRouter was dropped on 2026-12-07.
 """
-import argparse, collections, concurrent.futures as cf, hashlib, html, json, os, posixpath, re, shutil, sys, threading, time, urllib.error, urllib.request
+import argparse, collections, concurrent.futures as cf, hashlib, html, json, os, posixpath, re, shutil, sys, threading, time
 from html.parser import HTMLParser
 
 LANGS = {  # code: (name for the model, name in the language switcher)
@@ -35,13 +36,16 @@ ENGLISH = ("en", "English")
 OG_LOCALE = {"zh": "zh_CN", "es": "es_ES", "ar": "ar_AR", "id": "id_ID", "pt": "pt_BR", "fr": "fr_FR",
              "ja": "ja_JP", "ru": "ru_RU", "de": "de_DE"}
 FAMILY = ("notes.debridmediamanager.com", "zurg.debridmediamanager.com", "rex.debridmediamanager.com")
-MODEL = os.environ.get("TRANSLATE_MODEL", "anthropic/claude-haiku-5.5")
+MODEL = os.environ.get("TRANSLATE_MODEL", "claude-haiku-5-5")
 VERSION = "1"  # bump to translate everything again (prompt or rules changed)
 # Structure checks cannot see meaning: the cache had "not already rejected" for "already rejected" (de), "watch
 # list" for "wanted list" (ja) and 27.5 million for 27.6 million (zh). A stronger model reviews every translation.
-REVIEW_MODEL = os.environ.get("TRANSLATE_REVIEW_MODEL", "anthropic/claude-opus-5.5")  # "" turns review off
+REVIEW_MODEL = os.environ.get("TRANSLATE_REVIEW_MODEL", "claude-opus-5-5")  # "" turns review off
 REVIEW_BUDGET = float(os.environ.get("TRANSLATE_REVIEW_BUDGET", "2"))  # USD per run for translations cached unreviewed
-REVIEW_RESERVE = 10.0  # USD the key must keep for new translations before older ones are reviewed (monthly limit)
+# USD per million input and output tokens (thinking is billed as output). The Claude API does not return a reply's
+# cost the way OpenRouter did, so the review budget counts it from these.
+PRICES = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-5": (2.0, 10.0), "claude-opus-5-5": (4.0, 20.0),
+          "claude-opus-5": (5.0, 25.0), "claude-opus-4-8": (5.0, 25.0), "claude-fable-5-2": (8.0, 40.0)}
 CACHE_DIR = "i18n/cache"
 
 RULES = """You translate the public docs and web pages of DMM + zurg + rex (Debrid Media Manager, zurg and rex are \
@@ -118,7 +122,8 @@ class Translator:
         except FileNotFoundError:
             self.cache = {}
         self.used, self.failed, self.sent, self.api_error = set(), 0, 0, None
-        self.key = os.environ.get("OPENROUTER_TRANSLATE_KEY")
+        self.key = os.environ.get("ANTHROPIC_TRANSLATE_KEY")
+        self.client = None
         try:  # key -> hash of the translation that was reviewed; a retranslated piece is reviewed again
             self.reviewed = json.load(open(self.review_path, encoding="utf-8"))
         except FileNotFoundError:
@@ -156,44 +161,50 @@ class Translator:
 
     def ask(self, system, user, max_tokens=32000, model=None):
         """The reply's text. model=REVIEW_MODEL is a review: what it spends counts against the review budget, and
-        a refused key or spent limit stops reviewing, never translating (the review is not worth a page left English)."""
+        a refused key or spent credit stops reviewing, never translating (the review is not worth a page left English)."""
         if not self.key:
-            raise RuntimeError("no OPENROUTER_TRANSLATE_KEY")
+            raise RuntimeError("no ANTHROPIC_TRANSLATE_KEY")
+        import anthropic  # only runs that translate need the SDK; the self-test and cached builds do not
+        if self.client is None:
+            self.client = anthropic.Anthropic(api_key=self.key, max_retries=4, timeout=600)
         review = model is not None
-        params = {"model": model} if review else {"model": MODEL, "temperature": 0.2}
-        body = json.dumps({**params, "max_tokens": max_tokens, "usage": {"include": True},
-                           "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}).encode()
-        for attempt in range(6):
-            req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", body, {
-                "Authorization": f"Bearer {self.key}", "Content-Type": "application/json",
-                "X-Title": "DMM site translations"})
+        messages = [{"role": "user", "content": user}]
+        for attempt in range(3):  # the SDK already retries 429, 5xx and dropped connections 4 times
             try:
-                with urllib.request.urlopen(req, timeout=600) as r:
-                    data = json.load(r)
+                if review:
+                    # A refused review goes on with another model on the server instead of ending unreviewed.
+                    with self.client.beta.messages.stream(model=model, max_tokens=max_tokens, system=system,
+                                                          messages=messages, betas=["server-side-fallback-2026-07-01"],
+                                                          fallbacks="default") as stream:
+                        reply = stream.get_final_message()
+                else:
+                    # Translation is a copy job: no thinking (Haiku would think at its default medium effort).
+                    with self.client.messages.stream(model=MODEL, max_tokens=max_tokens, system=system,
+                                                     messages=messages, thinking={"type": "disabled"}) as stream:
+                        reply = stream.get_final_message()
                 self.sent += 1
                 if review:
-                    SPENT.add(float((data.get("usage") or {}).get("cost") or 0))
-                choice = data["choices"][0]
-                # an empty or cut-off reply fails this piece only (the caller's checks reject ""), not the run
-                if choice.get("finish_reason") == "length" or not choice["message"].get("content"):
+                    SPENT.add(cost(reply.model or model, reply.usage))
+                # an empty, cut-off or refused reply fails this piece only (the caller's checks reject ""), not the run
+                if reply.stop_reason in ("max_tokens", "refusal"):
                     return ""
-                return choice["message"]["content"]
-            except urllib.error.HTTPError as e:
-                if e.code in (401, 402, 403):  # bad key or the monthly limit: no point retrying
-                    err = f"OpenRouter {e.code}: {e.read()[:300]!r}"
-                    if review:
-                        self.review_error = err
-                    else:
-                        self.api_error = err
-                    raise RuntimeError(err)
-                time.sleep(min(60, 2 ** attempt * 3))
-            except (urllib.error.URLError, TimeoutError, KeyError, IndexError, json.JSONDecodeError):
-                time.sleep(min(60, 2 ** attempt * 3))
+                return "".join(b.text for b in reply.content if b.type == "text")
+            except (anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.BadRequestError,
+                    anthropic.NotFoundError) as e:
+                # a bad key, no credit left ("credit balance is too low" is a 400) or a wrong model: retrying cannot help
+                err = f"Claude API {e.status_code}: {str(e)[:300]}"
+                if review:
+                    self.review_error = err
+                else:
+                    self.api_error = err
+                raise RuntimeError(err)
+            except anthropic.APIError:
+                time.sleep(min(60, 2 ** attempt * 10))
         if review:
-            self.review_error = "OpenRouter kept failing"
+            self.review_error = "the Claude API kept failing"
         else:
-            self.api_error = "OpenRouter kept failing"
-        raise RuntimeError("OpenRouter kept failing")
+            self.api_error = "the Claude API kept failing"
+        raise RuntimeError("the Claude API kept failing")
 
     def save(self):
         os.makedirs(CACHE_DIR, exist_ok=True)
@@ -211,28 +222,28 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
+def cost(model, usage):
+    """USD for one reply, from its token counts. An unknown model is priced as Opus 5.5."""
+    inp, out = PRICES.get(model, PRICES["claude-opus-5-5"])
+    tokens_in = (usage.input_tokens or 0) + (getattr(usage, "cache_creation_input_tokens", 0) or 0) * 1.25 \
+        + (getattr(usage, "cache_read_input_tokens", 0) or 0) * 0.1
+    return (tokens_in * inp + (usage.output_tokens or 0) * out) / 1e6
+
+
 class Spent:
-    """What reviews cost this run, across languages (OpenRouter returns each reply's cost)."""
+    """What reviews cost this run, across languages."""
     def __init__(self):
-        self.usd, self.lock, self.left = 0.0, threading.Lock(), None
+        self.usd, self.lock = 0.0, threading.Lock()
 
     def add(self, usd):
         with self.lock:
             self.usd += usd
 
     def backlog_open(self, key):
-        """Older translations are reviewed only within REVIEW_BUDGET, and only while the key's monthly limit keeps
-        REVIEW_RESERVE for new translations: a spent limit would leave new pages English."""
+        """Older translations are reviewed only within REVIEW_BUDGET per run. (On OpenRouter they also waited while
+        the key's monthly limit ran low; a Claude API key has no limit to read.)"""
         with self.lock:
-            if self.left is None:
-                try:
-                    req = urllib.request.Request("https://openrouter.ai/api/v1/key", headers={"Authorization": f"Bearer {key}"})
-                    with urllib.request.urlopen(req, timeout=60) as r:
-                        left = json.load(r)["data"].get("limit_remaining")
-                    self.left = float("inf") if left is None else float(left)
-                except (urllib.error.URLError, TimeoutError, KeyError, ValueError):
-                    self.left = 0.0
-            return self.usd < REVIEW_BUDGET and self.left - self.usd > REVIEW_RESERVE
+            return self.usd < REVIEW_BUDGET
 
 
 SPENT = Spent()
@@ -976,11 +987,11 @@ if __name__ == "__main__":
     if a.mode == "seo":
         seo(a.site, a.host, langs)
         sys.exit(0)
-    if not os.environ.get("OPENROUTER_TRANSLATE_KEY"):
-        print("OPENROUTER_TRANSLATE_KEY is not set: using cached translations only", file=sys.stderr)
+    if not os.environ.get("ANTHROPIC_TRANSLATE_KEY"):
+        print("ANTHROPIC_TRANSLATE_KEY is not set: using cached translations only", file=sys.stderr)
     done = run_md(a.src, a.out, langs) if a.mode == "md" else run_html(a.src, a.out, langs, a.host)
     print(f"review: ${SPENT.usd:.2f} spent ({REVIEW_MODEL or 'off'}, budget ${REVIEW_BUDGET:.2f} for older translations)", file=sys.stderr)
     errors = {t.api_error for t in done if t.api_error}
     if errors:
-        print("OpenRouter failed:", "; ".join(errors), file=sys.stderr)
+        print("The Claude API failed:", "; ".join(errors), file=sys.stderr)
     sys.exit(4 if errors else 3 if any(t.failed for t in done) else 0)

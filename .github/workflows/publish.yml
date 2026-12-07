@@ -21,16 +21,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # translate.py calls the Claude API through the official SDK.
+      - name: Install the Claude API SDK
+        run: python3 -m pip install --quiet --break-system-packages anthropic==2.18.0
+
       - name: Translator self-test
         run: python3 i18n/test_translate.py
 
       # English stays in public/. dist/ gets public/ plus a translated copy of every page under /<lang>/.
-      # Only text that changed is sent to OpenRouter. Text that cannot be translated stays English for now
-      # (exit 3, a warning); if OpenRouter itself fails (exit 4) the cached site still ships and the run fails.
+      # Only text that changed is sent to the Claude API. Text that cannot be translated stays English for now
+      # (exit 3, a warning); if the Claude API itself fails (exit 4) the cached site still ships and the run fails.
       - name: Translate
         id: translate
         env:
-          OPENROUTER_TRANSLATE_KEY: ${{ secrets.OPENROUTER_TRANSLATE_KEY }}
+          ANTHROPIC_TRANSLATE_KEY: ${{ secrets.ANTHROPIC_TRANSLATE_KEY }}
         run: |
           set +e
           python3 i18n/translate.py html --src public --out dist --host rex.debridmediamanager.com 2>&1 | tee "$RUNNER_TEMP/translate.log"
@@ -67,7 +71,7 @@ jobs:
         if: steps.translate.outputs.code == '3' || steps.translate.outputs.code == '4'
         run: |
           if [ "${{ steps.translate.outputs.code }}" = 4 ]; then
-            echo "::error::OpenRouter failed (key, monthly limit or outage). The site shipped with cached translations only."
+            echo "::error::The Claude API failed (key, credit or outage). The site shipped with cached translations only."
             exit 1
           fi
           echo "::warning::Some text could not be translated and was published in English. It is tried again on the next push."

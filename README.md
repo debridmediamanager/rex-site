@@ -26,12 +26,12 @@ cache; `./deploy.sh` does the same by hand. Verify with a cache-busted URL
 ## Translations
 
 Write English only. Every push to `main` translates what changed into Chinese, Spanish, Arabic, Indonesian,
-Portuguese, French, Japanese, Russian and German with `i18n/translate.py` (OpenRouter, repository secret
-`OPENROUTER_TRANSLATE_KEY`) and publishes each language under `/<lang>/`. Translations are cached in
+Portuguese, French, Japanese, Russian and German with `i18n/translate.py` (Claude Haiku 5.5 through the Claude API, repository
+secret `ANTHROPIC_TRANSLATE_KEY`) and publishes each language under `/<lang>/`. Translations are cached in
 `i18n/cache/` by a hash of the English text, so only changed text costs anything; the workflow commits the cache
 back as `chore: translations for …`. Do not edit the cache by hand: change the English and the next push
 translates it again. Text whose translation fails the checks (code, links, tables or markup changed) is published in
-English and tried again on the next push (a warning on the run). If OpenRouter fails (key, monthly limit) the run goes red. The same `translate.py` lives in notes, zurg-site and rex-site; change it in one and copy it
+English and tried again on the next push (a warning on the run). If the Claude API fails (key, credit) the run goes red. The same `translate.py` lives in notes, zurg-site and rex-site; change it in one and copy it
 to the other two.
 
 ---
