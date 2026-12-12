@@ -112,7 +112,6 @@
 "caf4d3b818ad7195159a": "<svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#17bf63\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 5 5L20 7\"/></svg><span style=\"color:var(--soft)\">Linux、macOS、Windows 和 Android</span>",
 "cb370b52a5edc4cf7de4": "搜索结果",
 "cf4290f5d03c5bc36720": "Internet Archive 上一部 1916 年的无声电影，在手机上的 Plex 应用中显示其页面",
-"d3b007fbb3da19f7dfd4": "在家中的应用无需任何设置。在家以外，rex 需要自己的 HTTPS 地址，因为它没有中继服务。rex-direct 只需一条端口转发规则即可提供该地址。如果没有公网 IPv4 但有 IPv6，则改为通过防火墙规则使用 IPv6，观看者也需要 IPv6。否则可以使用 Tailscale 或一台小型 VPS。请避免使用 Cloudflare 隧道以及限制带宽的隧道。",
 "d6a033cd2e61bd293b57": "0.27<span>秒</span>",
 "d8da6107728d6b0464c6": "多个列表，一个库。",
 "da549dfd7cece147c71a": "<b>按下播放。</b> 文件以原始画质从链接直接串流播放。",
@@ -124,5 +123,6 @@
 "e6c06f1fb2983cf44d81": "<b>打开任意 Plex 应用。</b>你的手机会像其他服务器一样出现在服务器列表里。",
 "ef6c0a807cdd4efb7497": "流媒体播放时，rex 转码视频会保留字幕。Android 和 iOS 会获得一条文本字幕轨道。其他应用则会把字幕直接烧录到画面中。离线下载会排除文本字幕。",
 "f87821f7a68966d797c4": "电视上的 Plex 应用正在播放同一台电视上 rex 提供的一部 1914 年卓别林短片",
-"faa3a3a23f99b005810b": "<b>剧集按季分组。</b> 每一集都放在对应的季里，“继续观看”知道你看到了哪里。"
+"faa3a3a23f99b005810b": "<b>剧集按季分组。</b> 每一集都放在对应的季里，“继续观看”知道你看到了哪里。",
+"fd324b0c60dc94c7c6f0": "在家里的应用无需任何配置。出门在外时,rex 需要它自己的 HTTPS 地址,因为它没有中继。rex-direct 只需一条端口转发就能提供这个地址。如果没有公网 IPv4 但有 IPv6,则改用防火墙规则通过 IPv6 工作,观看者也需要 IPv6。否则可以使用 Tailscale 或一台小型 VPS。视频不要用 Cloudflare Tunnel,也不要用会限制带宽的隧道。在 <span class=\"mono\">redirect-only</span> 模式下,播放器直接从服务商获取视频。海报和媒体库详情仍然通过隧道从 rex 获取。"
 }
