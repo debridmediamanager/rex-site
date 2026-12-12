@@ -2,6 +2,7 @@
 
 Runs against any served copy of public/, the live site included. Install the driver with:
   uv run --with websocket-client python tests/dom-layout.py --base-url http://zen:PORT
+Use --published on dist/ or the live site to require the language links added by the build.
 No browser is launched and only this script's own tab is closed.
 """
 import argparse
@@ -77,12 +78,15 @@ MEASURE = r"""(() => {
   const overflow = elements.filter(el => !inScroller(el)).filter(el => {const r = el.getBoundingClientRect();return r.left < -1 || r.right > width + 1;}).map(identify);
   const smallText = [...document.querySelectorAll('p, li')].filter(visible).filter(el => !el.matches('.eyebrow, .sec-label')).filter(el => parseFloat(getComputedStyle(el).fontSize) < 14).map(identify);
   const controls = [...document.querySelectorAll('button, summary, nav a, a.btn, a.funding-link')].filter(visible);
-  const smallControls = controls.filter(el => { const r = el.getBoundingClientRect();return r.height < 43.5; }).map(identify);
+  const smallControls = controls.filter(el => { const r = el.getBoundingClientRect();return r.height < 43.5 || (el.matches('.i18n-langs a') && r.width < 43.5); }).map(identify);
+  const languages = [...document.querySelectorAll('.i18n-langs a[hreflang]')].filter(visible);
+  const translations = [...document.querySelectorAll('link[rel="alternate"][hreflang]')].filter(el => el.hreflang !== 'x-default');
+  const languageMenu = translations.length > 1 && translations.every(page => languages.some(link => link.hreflang === page.hreflang));
   const navigation = [...document.querySelectorAll('header nav a')].filter(visible);
   const brokenImages = [...document.images].filter(visible).filter(el => el.complete && !el.naturalWidth).map(el => el.src);
   const badScrollers = [...document.querySelectorAll('.tscroll, pre')].filter(visible).filter(el => el.scrollWidth > el.clientWidth + 1 && el.tabIndex < 0).map(identify);
   const heading = document.querySelector('h1');
-  return {width, scrollWidth: document.documentElement.scrollWidth, overflow, smallText, smallControls, navigation: navigation.length, brokenImages, badScrollers, heading: heading?.textContent.trim() ?? null, main: !!document.querySelector('main')};
+  return {width, scrollWidth: document.documentElement.scrollWidth, overflow, smallText, smallControls, languageMenu, navigation: navigation.length, brokenImages, badScrollers, heading: heading?.textContent.trim() ?? null, main: !!document.querySelector('main')};
 })()"""
 
 
@@ -92,6 +96,7 @@ def main():
     parser.add_argument('--cdp', default='http://127.0.0.1:9222')
     parser.add_argument('--report', default='/tmp/dom-layout-report.json')
     parser.add_argument('--screenshots')
+    parser.add_argument('--published', action='store_true', help='Require the generated language menu')
     parser.add_argument('--sweep', action='store_true', help='Measure every 40px from 320 through 2560')
     args = parser.parse_args()
     routes = ['/']
@@ -114,6 +119,7 @@ def main():
                 record['passed'] = all([
                     record['scrollWidth'] <= record['width'] + 1,
                     not record['overflow'], not record['smallText'], not record['smallControls'],
+                    not args.published or record['languageMenu'],
                     record['navigation'] > 0, not record['brokenImages'], not record['badScrollers'],
                     record['main'], bool(record['heading']),
                 ])

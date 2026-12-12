@@ -278,7 +278,8 @@ p a:not(.btn), .note a, .hu-link { text-decoration: underline; text-underline-of
 .nav img { width: 126px; height: auto; max-height: 34px; object-fit: contain; }
 .nav .cta { margin-left: auto; }
 .nav-links { display: flex; flex: 1 0 100%; order: 3; flex-wrap: wrap; gap: 0 20px; margin: 0; font-size: 15px; }
-.nav-links a, .footer-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.nav-links a, .footer-nav a, .i18n-langs a { display: inline-flex; align-items: center; min-height: 44px; }
+.i18n-langs a { min-width: 44px; justify-content: center; }
 .nav-links a[aria-current="page"] { color: var(--accent); text-decoration: underline; text-underline-offset: 6px; }
 .footer-nav { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 24px; font-size: 15px; }
 .btn { height: auto; min-height: 48px; padding: 12px 22px; text-align: center; line-height: 1.4; max-width: 100%; }
