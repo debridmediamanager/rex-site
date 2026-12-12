@@ -283,7 +283,7 @@
         </div>
         <div class="card rec">
           <div class="rec-h"><h3>Away from home needs its own address.</h3></div>
-          <p>Apps at home need nothing. Away from home rex needs its own HTTPS address because it has no relay. rex-direct gives it one with a single port forward. With no public IPv4 but IPv6 it works over IPv6 with a firewall rule instead and viewers need IPv6 too. Otherwise use Tailscale or a small VPS. Avoid a Cloudflare tunnel and tunnels that cap bandwidth.</p>
+          <p>Apps at home need nothing. Away from home rex needs its own HTTPS address because it has no relay. rex-direct gives it one with a single port forward. With no public IPv4 but IPv6 it works over IPv6 with a firewall rule instead and viewers need IPv6 too. Otherwise use Tailscale or a small VPS. Avoid a Cloudflare Tunnel for video and tunnels that cap bandwidth. In <span class="mono">redirect-only</span> mode the player gets video directly from the provider. It still gets posters and library details from rex through the tunnel.</p>
         </div>
         <div class="card rec" id="redirect-risks">
           <div class="rec-h"><h3>Keep shared debrid playback proxied.</h3></div>
