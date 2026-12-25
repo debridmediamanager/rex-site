@@ -29,7 +29,9 @@ jobs:
         run: python3 -m pip install --quiet --break-system-packages anthropic==2.18.0
 
       - name: Translator self-test
-        run: python3 i18n/test_translate.py
+        run: |
+          python3 i18n/test_translate.py
+          python3 i18n/test_indexnow.py
 
       - name: Every page has its share card, structured data and copy style
         run: python3 tests/metadata.py
@@ -60,6 +62,10 @@ jobs:
       - name: The translated pages kept theirs
         run: python3 tests/metadata.py dist
 
+      # Compared with the live site, so this has to come before the deploy.
+      - name: List the pages that changed
+        run: python3 i18n/indexnow.py changed --site dist --host rex.debridmediamanager.com | tee "$RUNNER_TEMP/changed.txt"
+
       - name: Deploy to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -75,6 +81,9 @@ jobs:
           curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/${{ vars.CLOUDFLARE_ZONE_ID }}/purge_cache" \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
             --data '{"hosts":["rex.debridmediamanager.com"]}' | jq -e .success
+
+      - name: Tell Bing and other IndexNow search engines what changed
+        run: python3 i18n/indexnow.py send --host rex.debridmediamanager.com < "$RUNNER_TEMP/changed.txt"
 
       - name: Report text left in English
         if: steps.translate.outputs.code == '3' || steps.translate.outputs.code == '4'

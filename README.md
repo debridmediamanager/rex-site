@@ -30,6 +30,10 @@ Every page carries one title, description, canonical, 1200x630 share card with a
 The publish workflow runs it on `public/` and again on the translated `dist/`. `sitemap.xml` is written by
 `i18n/translate.py`; its dates are the days git says each page was edited, so CI checks out the whole history.
 
+After each publish `i18n/indexnow.py` tells Bing and the other IndexNow search engines which pages changed. It compares
+titles, descriptions and text with the site that is live, so a new menu entry does not report every page. The key file
+`48332078b64b13f9fcae6073dd384e45.txt` is public on purpose. A failed report is a warning and never stops a publish.
+
 ## Translations
 
 Write English only. Every push to `main` translates what changed into Chinese, Spanish, Arabic, Indonesian,
