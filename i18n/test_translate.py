@@ -130,17 +130,20 @@ assert '<meta property="og:locale" content="pt_BR">' in pt and 'lang="pt"' in pt
 # JSON-LD follows the page into its language: the German Android page had breadcrumbs to the English one and an
 # English description. The site's and the software's own names and addresses stay as they are.
 tr = T.Translator("de"); tr.key = None
-for k, v in {"Run it on your phone.": "Auf dem Handy ausführen.", "Android app": "Android-App"}.items():
+for k, v in {"Run it on your phone.": "Auf dem Handy ausführen.", "Android app": "Android-App",
+             "Free for personal use.": "Privat kostenlos."}.items():
     tr.store("html", k, v); tr.mark_reviewed("html", k)
 z = "https://zurg.debridmediamanager.com"
 graph = [{"@type": "WebSite", "@id": z + "/#website", "name": "zurg", "url": z + "/"},
-         {"@type": "MobileApplication", "name": "zurg+rex", "url": z + "/android", "description": "Run it on your phone."},
+         {"@type": "MobileApplication", "name": "zurg+rex", "url": z + "/android", "description": "Run it on your phone.",
+          "downloadUrl": z + "/android#install", "offers": {"@type": "Offer", "price": "0", "description": "Free for personal use."}},
          {"@type": "BreadcrumbList", "itemListElement": [{"position": 1, "name": "zurg", "item": z + "/"},
                                                          {"position": 2, "name": "Android app", "item": z + "/android"}]}]
 de = T.html_page(tr, '<html lang="en"><head><script type="application/ld+json">\n' + json.dumps({"@graph": graph})
                  + "\n</script></head><body></body></html>", "android.html", "zurg.debridmediamanager.com")
 site_, app, trail = json.loads(T.LD.search(de).group(2))["@graph"]
 assert site_ == graph[0] and app["name"] == "zurg+rex" and app["description"] == "Auf dem Handy ausführen."
+assert app["offers"]["description"] == "Privat kostenlos." and app["downloadUrl"] == z + "/de/android#install", app
 assert [(c["name"], c["item"]) for c in trail["itemListElement"]] == [("zurg", z + "/de/"), ("Android-App", z + "/de/android")], trail
 
 # seo(): every page names its translations, one sitemap lists all of them, served URLs only (no .html).
@@ -190,14 +193,20 @@ with tempfile.TemporaryDirectory() as tmp:
     git("add", "."); git("commit", "-qm", "f", day="2026-06-06")
     dates = T.git_dates(os.path.join(repo, "docs"))
     assert dates["zurg/page.md"] == ("2026-01-05", "2026-06-06") and dates["zurg/copy.md"] == ("2026-06-06", "2026-06-06"), dates
+    # Taking the page it was copied from away later does not change the copy's first day.
+    write(repo, "docs/copy-of-index.md", guide + "Beside it.\n"); write(repo, "docs/zurg/copy.md", guide + "Another page!\n")
+    git("add", "."); git("commit", "-qm", "f2", day="2026-06-06"); git("rm", "-q", "docs/zurg/copy.md"); git("commit", "-qm", "f3", day="2026-06-06")
+    dates = T.git_dates(os.path.join(repo, "docs"))
+    assert dates["copy-of-index.md"] == ("2026-06-06", "2026-06-06"), dates
     # An edit made only while merging counts, and days are UTC: 00:30 in Berlin is still the day before on a CI runner.
     git("checkout", "-qb", "side"); write(repo, "docs/index.md", "# Side\n"); git("commit", "-qam", "g", day="2026-06-07")
     git("checkout", "-q", "-"); write(repo, "docs/index.md", "# Main\n"); git("commit", "-qam", "h", day="2026-06-08")
-    subprocess.run(["git", "merge", "-q", "side"], cwd=repo, capture_output=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "merge", "-q", "side"], cwd=repo, capture_output=True)
     write(repo, "docs/index.md", "# Both\n"); git("add", ".")
     stamp = {"GIT_AUTHOR_DATE": "2026-07-08T00:30:00+02:00", "GIT_COMMITTER_DATE": "2026-07-08T00:30:00+02:00"}
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
                     "commit", "-qm", "merge"], cwd=repo, env={**os.environ, **stamp}, check=True)
+    assert subprocess.run(["git", "rev-parse", "-q", "--verify", "HEAD^2"], cwd=repo, capture_output=True).returncode == 0
     assert T.git_dates(os.path.join(repo, "docs"))["index.md"] == ("2026-01-01", "2026-07-07")
     for rel in ("index.html", "zurg/new/index.html", "de/zurg/new/index.html", "generated/index.html"):
         write(site, rel, "<html><head></head><body>x</body></html>")

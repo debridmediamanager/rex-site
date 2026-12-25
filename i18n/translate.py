@@ -909,13 +909,16 @@ def localize_ld(tr, text):
     translated pages. Names and addresses of the site and the software stay: they are the same thing in any language."""
     blocks = [json.loads(m.group(2)) for m in LD.finditer(text)]
     nodes = [n for b in blocks for n in (b if isinstance(b, list) else b.get("@graph", [b])) if n["@type"] != "WebSite"]
-    spots = [(n, "description") for n in nodes if "description" in n]
+    offers = [n["offers"] for n in nodes if "offers" in n]
+    spots = [(n, k) for n in nodes + offers for k in ("description", "category") if k in n]
     spots += [(n, "name") for n in nodes if n["@type"] in ("WebPage", "VideoObject")]
     for n in nodes:
         crumbs = n.get("itemListElement", [])
         spots += [(c, "name") for c in crumbs[1:]]  # the first is the site's own name
         for c in crumbs:
             c["item"] = family_link(c["item"], tr.lang)
+        if "downloadUrl" in n:
+            n["downloadUrl"] = family_link(n["downloadUrl"], tr.lang)
         if n["@type"] == "WebPage":
             n["@id"] = n["url"] = family_link(n["url"], tr.lang)
         if n["@type"] in ("WebPage", "VideoObject"):
@@ -971,22 +974,20 @@ def git_dates(src):
     if git("rev-parse", "--is-shallow-repository").strip() != "false":
         print("::warning::no full git history: pages are published without dates", file=sys.stderr)
         return {}
-    dates, names, day = {}, {}, ""
-    today, prefix = set(git("ls-files", "--full-name", ":/").splitlines()), git("rev-parse", "--show-prefix").strip()
-    # Newest first. -c: a merge lists only what it changed itself (a conflict resolved by hand).
-    for line in git("log", "-c", "--format=@%cd", "--date=short-local", "--name-status", "-M", "-C").splitlines():
-        if line.startswith("@"):
-            day = line[1:]
-        elif line:
-            status, *paths = line.split("\t")
+    dates, names, prefix = {}, {}, git("rev-parse", "--show-prefix").strip()
+    # Newest first. -c: a merge lists only what it changed itself (a conflict resolved by hand). -B gives a page
+    # that was replaced by other text a score (M099): a copy of it made in that commit is where it moved to, with a
+    # redirect stub left behind. A copy of a page that stayed as it was is a new page.
+    for commit in git("log", "-c", "--format=@%cd", "--date=short-local", "--name-status", "-B", "-M").split("@")[1:]:
+        day, *lines = commit.split("\n")
+        changes = [line.split("\t") for line in lines if line]
+        moved = {p[0] for status, *p in changes if status[0] == "R" or status[0] == "M" and status[1:].isdigit()}
+        for status, *paths in changes:
             now = names.get(paths[-1], paths[-1])  # the name this file has today
-            # A page moved behind a redirect stub reads as a copy. It keeps its history once the stub is gone; a page
-            # started from a copy of one that still exists does not inherit that one's.
-            if len(paths) == 2 and (status[0] == "R" or paths[0] not in today and paths[0] not in names):
-                names[paths[0]] = now
-            if status in ("R100", "C100") and paths[0] in names:
-                continue  # moved, not edited
-            dates[now] = (day, dates.get(now, (day, day))[1])
+            if status not in ("R100", "C100") or paths[0] not in moved:  # moved is not edited
+                dates[now] = (day, dates.get(now, (day, day))[1])
+        # From here back, the old name means this file. Only now: a stub at that name in this commit is another file.
+        names.update({paths[0]: names.get(paths[1], paths[1]) for status, *paths in changes if len(paths) == 2 and paths[0] in moved})
     return {p[len(prefix):]: d for p, d in dates.items() if p.startswith(prefix)}
 
 
