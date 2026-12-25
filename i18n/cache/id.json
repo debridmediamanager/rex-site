@@ -1,5 +1,6 @@
 {
 "020a6e3bd00c276d721e": "Navigasi kaki halaman",
+"021c17f4fed64ddf0534": "Server media untuk setiap aplikasi Plex yang tidak menyimpan file apa pun. Ia men-stream pustaka debrid Anda, Usenet, atau addon Stremio ke setiap aplikasi Plex tanpa server yang menyimpan file-filenya. Berikan daftar file kepadanya, dan ia akan menampilkan pustaka lengkap dengan poster, musim, dan riwayat tontonan.",
 "024b305c04abfb933e9d": "Linux",
 "027a893d59cbe3c1eb55": "Tonton pustaka debrid, Usenet, atau add-on Stremio Anda di setiap aplikasi Plex di TV dan ponsel Anda. Setiap aplikasi Plex membutuhkan server. Kebanyakan server menyimpan film Anda di disk mereka. rex tidak menyimpan apa pun. Berikan daftar film dan serial dengan tautan ke setiap file. rex menampilkannya di setiap aplikasi Plex lengkap dengan poster dan musim. Tekan play dan rex akan streaming dari tautan tersebut.",
 "03b6b0a19dccbda932f0": "# lalu teruskan port 32400 ke rex atau biarkan masuk lewat IPv6 supaya bisa menonton dari luar rumah",
