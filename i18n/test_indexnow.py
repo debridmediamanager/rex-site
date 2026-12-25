@@ -3,6 +3,7 @@ import http.client, io, json, os, subprocess, sys, tempfile, urllib.error
 import indexnow as I
 
 H = "zurg.debridmediamanager.com"
+I.warn = lambda text: None  # expected here, and GitHub would show them as warnings of the run
 def html(body, title="T", desc="D", nav="Menu", extra=""):
     return (f'<html><head><title>{title}</title><meta name="description" content="{desc}">{extra}</head>'
             f'<body><nav>{nav}</nav><main>{body}</main><script>v={len(nav)}</script></body></html>').encode()
