@@ -892,12 +892,39 @@ def html_page(tr, text, page, host):
         # link previews (Facebook, Discord, LinkedIn) read the page's language from og:locale
         loc = f'<meta property="og:locale" content="{OG_LOCALE[tr.lang]}">'
         out = re.sub(r'<meta property="og:locale"[^>]*>', loc, out) if 'property="og:locale"' in out else out.replace("</head>", loc + "</head>", 1)
+        out = localize_ld(tr, out)
         out = re.sub(r"<html([^>]*?)\slang=\"en\"", lambda m: f'<html{m.group(1)} lang="{tr.lang}"' + (' dir="rtl"' if tr.lang == "ar" else ""), out, count=1)
     out = re.sub(r'(<a\s[^>]*?href=")([^"]*)(")', lambda m: m.group(1) + served_href(m.group(2)) + m.group(3), out)
     head, bar = lang_bar(page, host)
     out = out.replace("</head>", head + "</head>", 1)
     out = out.replace("</footer>", bar + "</footer>", 1) if "</footer>" in out else out.replace("</body>", bar + "</body>", 1)
     return out
+
+
+LD = re.compile(r'(<script type="application/ld\+json">\s*)(.*?)(\s*</script>)', re.S)
+
+
+def localize_ld(tr, text):
+    """The page's JSON-LD in the reader's language: descriptions, a video's name, and breadcrumbs that lead to the
+    translated pages. Names and addresses of the site and the software stay: they are the same thing in any language."""
+    blocks = [json.loads(m.group(2)) for m in LD.finditer(text)]
+    nodes = [n for b in blocks for n in (b if isinstance(b, list) else b.get("@graph", [b])) if n["@type"] != "WebSite"]
+    spots = [(n, "description") for n in nodes if "description" in n]
+    spots += [(n, "name") for n in nodes if n["@type"] in ("WebPage", "VideoObject")]
+    for n in nodes:
+        crumbs = n.get("itemListElement", [])
+        spots += [(c, "name") for c in crumbs[1:]]  # the first is the site's own name
+        for c in crumbs:
+            c["item"] = family_link(c["item"], tr.lang)
+        if n["@type"] == "WebPage":
+            n["@id"] = n["url"] = family_link(n["url"], tr.lang)
+        if n["@type"] in ("WebPage", "VideoObject"):
+            n["inLanguage"] = tr.lang
+    done = translate_strings(tr, "html", [n[k] for n, k in spots], HTML_RULES)
+    for n, k in spots:
+        n[k] = html.unescape(done[n[k]])
+    left = iter(blocks)
+    return LD.sub(lambda m: m.group(1) + json.dumps(next(left), ensure_ascii=False).replace("<", "\\u003c") + m.group(3), text)
 
 
 def run_html(src, out, langs, host):
@@ -935,27 +962,32 @@ def report_review(tr):
 # ---------------------------------------------------------------- search engines
 
 def git_dates(src):
-    """{source file: (first commit day, last commit day)} for the English sources, from one git log. A shallow
+    """{source file: (first commit day, last commit day)}, in UTC, for the English sources, from one git log. A shallow
     clone would date every page with the newest commit, so it gives nothing: no date beats a wrong one."""
     def git(*args):
-        r = subprocess.run(["git", "-C", src, "-c", "core.quotepath=off", *args], capture_output=True, text=True)
+        r = subprocess.run(["git", "-C", src, "-c", "core.quotepath=off", *args], capture_output=True, text=True,
+                           env={**os.environ, "TZ": "UTC"})
         return r.stdout if r.returncode == 0 else ""
     if git("rev-parse", "--is-shallow-repository").strip() != "false":
         print("::warning::no full git history: pages are published without dates", file=sys.stderr)
         return {}
     dates, names, day = {}, {}, ""
-    for line in git("log", "--format=@%cs", "--name-status", "--relative", "-M").splitlines():  # newest first
+    today, prefix = set(git("ls-files", "--full-name", ":/").splitlines()), git("rev-parse", "--show-prefix").strip()
+    # Newest first. -c: a merge lists only what it changed itself (a conflict resolved by hand).
+    for line in git("log", "-c", "--format=@%cd", "--date=short-local", "--name-status", "-M", "-C").splitlines():
         if line.startswith("@"):
             day = line[1:]
         elif line:
             status, *paths = line.split("\t")
             now = names.get(paths[-1], paths[-1])  # the name this file has today
-            if status[0] == "R":
+            # A page moved behind a redirect stub reads as a copy. It keeps its history once the stub is gone; a page
+            # started from a copy of one that still exists does not inherit that one's.
+            if len(paths) == 2 and (status[0] == "R" or paths[0] not in today and paths[0] not in names):
                 names[paths[0]] = now
-            if status == "R100":
+            if status in ("R100", "C100") and paths[0] in names:
                 continue  # moved, not edited
             dates[now] = (day, dates.get(now, (day, day))[1])
-    return dates
+    return {p[len(prefix):]: d for p, d in dates.items() if p.startswith(prefix)}
 
 
 def page_dates(dates, rel):

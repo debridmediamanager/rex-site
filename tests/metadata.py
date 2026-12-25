@@ -24,7 +24,7 @@ COPY = ('title', 'description', 'og:title', 'og:description', 'og:image:alt', 't
 class Head(HTMLParser):
     def __init__(self, text):
         super().__init__()
-        self.meta, self.canonical, self.types, self.inside = defaultdict(list), [], [], ''
+        self.meta, self.canonical, self.types, self.crumbs, self.inside = defaultdict(list), [], [], [], ''
         self.feed(text.split('</head>', 1)[0])
 
     def handle_starttag(self, tag, attrs):
@@ -45,6 +45,7 @@ class Head(HTMLParser):
             data = json.loads(data)
             nodes = data if isinstance(data, list) else data.get('@graph', [data])
             self.types += [n['@type'] for n in nodes]
+            self.crumbs += [c['item'] for n in nodes for c in n.get('itemListElement', [])]
 
 
 errors, titles, checked = [], {}, 0
@@ -67,6 +68,8 @@ for file in sorted(PUBLIC.rglob('*.html')):
         errors.append(f'{page}: {image} is not a 1200x630 card of this site')
     if not head.types:
         errors.append(f'{page}: no structured data')
+    if head.crumbs and head.crumbs[-1] != url:
+        errors.append(f'{page}: breadcrumbs lead to {head.crumbs[-1]}')
     checked += 1
     if m['og:locale'][0] == 'en_US':  # a page not translated yet repeats the English one
         if titles.setdefault(m['title'][0], page) != page:

@@ -127,6 +127,22 @@ tr = T.Translator("pt"); tr.key = None  # offline: no API calls, cached text onl
 pt = T.html_page(tr, '<html lang="en"><head><meta property="og:type" content="website"></head><body></body></html>', "index.html", "h")
 assert '<meta property="og:locale" content="pt_BR">' in pt and 'lang="pt"' in pt
 
+# JSON-LD follows the page into its language: the German Android page had breadcrumbs to the English one and an
+# English description. The site's and the software's own names and addresses stay as they are.
+tr = T.Translator("de"); tr.key = None
+for k, v in {"Run it on your phone.": "Auf dem Handy ausführen.", "Android app": "Android-App"}.items():
+    tr.store("html", k, v); tr.mark_reviewed("html", k)
+z = "https://zurg.debridmediamanager.com"
+graph = [{"@type": "WebSite", "@id": z + "/#website", "name": "zurg", "url": z + "/"},
+         {"@type": "MobileApplication", "name": "zurg+rex", "url": z + "/android", "description": "Run it on your phone."},
+         {"@type": "BreadcrumbList", "itemListElement": [{"position": 1, "name": "zurg", "item": z + "/"},
+                                                         {"position": 2, "name": "Android app", "item": z + "/android"}]}]
+de = T.html_page(tr, '<html lang="en"><head><script type="application/ld+json">\n' + json.dumps({"@graph": graph})
+                 + "\n</script></head><body></body></html>", "android.html", "zurg.debridmediamanager.com")
+site_, app, trail = json.loads(T.LD.search(de).group(2))["@graph"]
+assert site_ == graph[0] and app["name"] == "zurg+rex" and app["description"] == "Auf dem Handy ausführen."
+assert [(c["name"], c["item"]) for c in trail["itemListElement"]] == [("zurg", z + "/de/"), ("Android-App", z + "/de/android")], trail
+
 # seo(): every page names its translations, one sitemap lists all of them, served URLs only (no .html).
 import tempfile
 with tempfile.TemporaryDirectory() as site:
@@ -162,8 +178,27 @@ with tempfile.TemporaryDirectory() as tmp:
     write(repo, "docs/index.md", "# Home\n"); write(repo, "docs/old.md", "# Guide\n\nOne.\n")
     git("add", "."); git("commit", "-qm", "a", day="2026-01-01")
     write(repo, "docs/old.md", "# Guide\n\nTwo.\n"); git("commit", "-qam", "b", day="2026-02-02")
+    write(repo, "docs/page.md", "".join(f"Line {i} of a guide.\n" for i in range(30))); git("add", "."); git("commit", "-qm", "p", day="2026-01-05")
     os.makedirs(os.path.join(repo, "docs/zurg")); git("mv", "docs/old.md", "docs/zurg/new.md"); git("commit", "-qm", "c", day="2026-03-03")
-    assert T.git_dates(os.path.join(repo, "docs")) == {"index.md": ("2026-01-01", "2026-01-01"), "zurg/new.md": ("2026-01-01", "2026-02-02")}
+    assert T.git_dates(os.path.join(repo, "docs")) == {"index.md": ("2026-01-01", "2026-01-01"), "zurg/new.md": ("2026-01-01", "2026-02-02"), "page.md": ("2026-01-05", "2026-01-05")}
+    # notes cb57265 moved pages and left redirect stubs behind, which git reports as copies: they keep their first day
+    # when the stub goes. A new page started from a copy of one that is still there has a first day of its own.
+    guide = open(os.path.join(repo, "docs/page.md")).read()
+    write(repo, "docs/zurg/page.md", guide + "Moved.\n"); write(repo, "docs/page.md", "---\nredirect: zurg/page.md\n---\n")
+    git("add", "."); git("commit", "-qm", "d", day="2026-04-04"); git("rm", "-q", "docs/page.md"); git("commit", "-qm", "e", day="2026-05-05")
+    write(repo, "docs/zurg/page.md", guide + "Moved again.\n"); write(repo, "docs/zurg/copy.md", guide + "Another page.\n")
+    git("add", "."); git("commit", "-qm", "f", day="2026-06-06")
+    dates = T.git_dates(os.path.join(repo, "docs"))
+    assert dates["zurg/page.md"] == ("2026-01-05", "2026-06-06") and dates["zurg/copy.md"] == ("2026-06-06", "2026-06-06"), dates
+    # An edit made only while merging counts, and days are UTC: 00:30 in Berlin is still the day before on a CI runner.
+    git("checkout", "-qb", "side"); write(repo, "docs/index.md", "# Side\n"); git("commit", "-qam", "g", day="2026-06-07")
+    git("checkout", "-q", "-"); write(repo, "docs/index.md", "# Main\n"); git("commit", "-qam", "h", day="2026-06-08")
+    subprocess.run(["git", "merge", "-q", "side"], cwd=repo, capture_output=True)
+    write(repo, "docs/index.md", "# Both\n"); git("add", ".")
+    stamp = {"GIT_AUTHOR_DATE": "2026-07-08T00:30:00+02:00", "GIT_COMMITTER_DATE": "2026-07-08T00:30:00+02:00"}
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
+                    "commit", "-qm", "merge"], cwd=repo, env={**os.environ, **stamp}, check=True)
+    assert T.git_dates(os.path.join(repo, "docs"))["index.md"] == ("2026-01-01", "2026-07-07")
     for rel in ("index.html", "zurg/new/index.html", "de/zurg/new/index.html", "generated/index.html"):
         write(site, rel, "<html><head></head><body>x</body></html>")
     T.seo(site, "example.org", ["de"], os.path.join(repo, "docs"))
