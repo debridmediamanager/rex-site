@@ -87,6 +87,7 @@
 "a5e6ae578d39ba697e73": "Menghapus judul di aplikasimu juga menghapusnya di source-nya. Hapus centang Allow media deletion di pengaturan Library lanjutan server untuk mencegah itu. rex tidak pernah memperbarui dirinya sendiri, jadi unduh build yang lebih baru untuk memperbarui.",
 "a640191d75cbceafe2eb": "<b>Setiap judul punya halamannya sendiri.</b> Poster, ringkasan, pemeran, dan file yang akan diputar.",
 "a8a9f5aa0babda07c6f5": "Pustaka tampil di layar",
+"a9808bd967b08d4d93c6": "Gratis untuk penggunaan pribadi.",
 "a98411bef3039007d6d4": "Tekan putar dan rex akan melakukan streaming file dari tautannya dalam kualitas aslinya. Tidak ada yang diunduh lebih dulu. Pasang jellyfin-ffmpeg dan rex bisa mengonversi apa pun yang tidak bisa diputar perangkat. Di kotak Intel kecil dengan chip grafis, film 1080p yang sudah dikonversi mulai diputar dalam sekitar 2 detik.",
 "af859d388d9a0aff6d57": "rex untuk Android di TV yang menampilkan kode untuk dimasukkan di plex.tv/link",
 "b09e16fe55ccc416821d": "<b>Juga dibuat untuk remote.</b> Di Android TV, Google TV, dan Fire TV, kamu masuk dengan kode dari ponsel.",
