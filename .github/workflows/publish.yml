@@ -19,7 +19,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The whole history: sitemap dates are the days the pages were edited.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       # translate.py calls the Claude API through the official SDK.
       - name: Install the Claude API SDK
@@ -27,6 +30,9 @@ jobs:
 
       - name: Translator self-test
         run: python3 i18n/test_translate.py
+
+      - name: Every page has its share card, structured data and copy style
+        run: python3 tests/metadata.py
 
       # English stays in public/. dist/ gets public/ plus a translated copy of every page under /<lang>/.
       # Only text that changed is sent to the Claude API. Text that cannot be translated stays English for now
@@ -50,6 +56,9 @@ jobs:
             commit -q -m "chore: translations for ${GITHUB_SHA::8}"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
           exit 1
+
+      - name: The translated pages kept theirs
+        run: python3 tests/metadata.py dist
 
       - name: Deploy to Cloudflare Pages
         env:

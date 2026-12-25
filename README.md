@@ -23,6 +23,13 @@ cache; `./deploy.sh` does the same by hand. Verify with a cache-busted URL
 (`?cb=1`); the zone cache can keep the bare URL stale after a deploy.
 
 
+## Search engines, AI answers and link previews
+
+Every page carries one title, description, canonical, 1200x630 share card with alt text and JSON-LD, all in its
+`<head>`. `python3 tests/metadata.py` checks them, and `public/llms.txt` lists what an AI crawler should read first.
+The publish workflow runs it on `public/` and again on the translated `dist/`. `sitemap.xml` is written by
+`i18n/translate.py`; its dates are the days git says each page was edited, so CI checks out the whole history.
+
 ## Translations
 
 Write English only. Every push to `main` translates what changed into Chinese, Spanish, Arabic, Indonesian,

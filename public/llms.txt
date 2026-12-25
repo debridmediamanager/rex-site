@@ -1,0 +1,32 @@
+# rex
+
+> rex is a media server that owns no files. It puts your debrid library or Usenet or Stremio addons in every Plex app on your TV and phone. Nothing is downloaded first and no server holds the movies.
+
+A source tells rex what is in the library and serves each file when someone presses play. Any app can be a source through the feed API. rex runs on Linux and macOS and Windows and Docker. rex for Android runs it on a phone or tablet or TV with no computer. It is free for personal use.
+
+## This site
+
+- [rex](https://rex.debridmediamanager.com/): What rex does with screenshots and setup and limits.
+
+## Set it up
+
+- [rex docs](https://notes.debridmediamanager.com/rex/index.md): Every rex guide.
+- [Watch your debrid library in Plex on your TV](https://notes.debridmediamanager.com/rex/debrid-plex-tv.md): Without a Plex server holding the files.
+- [rex with your own app](https://notes.debridmediamanager.com/rex/any-source.md): The feed API that any source uses.
+- [rex with zurg](https://notes.debridmediamanager.com/rex/with-zurg.md): A debrid library and Usenet step by step.
+- [rex with Stremio addons](https://notes.debridmediamanager.com/rex/stremio.md): Addon catalogs as libraries.
+- [rex for Android](https://notes.debridmediamanager.com/rex/android.md): Install it on a phone or TV.
+- [Move from Plex to rex](https://notes.debridmediamanager.com/rex/from-plex.md): What stays the same and what changes.
+- [Questions](https://notes.debridmediamanager.com/rex/faq.md): Short answers before and after installing.
+- [Building addons](https://notes.debridmediamanager.com/rex/addons.md): Write a source of your own.
+
+## Code and downloads
+
+- [rex on GitHub](https://github.com/debridmediamanager/rex): Releases and issues.
+- [rex for Android on GitHub](https://github.com/debridmediamanager/rex-android): APK downloads.
+- [rex-addons on GitHub](https://github.com/debridmediamanager/rex-addons): Addons and the host that runs them.
+
+## Related
+
+- [zurg](https://zurg.debridmediamanager.com/): Every debrid account and Usenet in one folder.
+- [Debrid Media Manager](https://debridmediamanager.com/): The web app that finds and adds releases.
