@@ -18,7 +18,7 @@ pieces stayed English; 4 means the Claude API itself failed (key, credit, outage
 file has been written. The models are called through the Claude API (pip install anthropic) with
 ANTHROPIC_TRANSLATE_KEY (a repository secret); OpenRouter was dropped on 2026-12-07.
 """
-import argparse, collections, concurrent.futures as cf, hashlib, html, json, os, posixpath, re, shutil, sys, threading, time
+import argparse, collections, concurrent.futures as cf, hashlib, html, json, os, posixpath, re, shutil, subprocess, sys, threading, time
 from html.parser import HTMLParser
 
 LANGS = {  # code: (name for the model, name in the language switcher)
@@ -918,7 +918,7 @@ def run_html(src, out, langs, host):
         return tr
     with cf.ThreadPoolExecutor(len(langs) or 1) as ex:
         done = list(ex.map(one, langs))
-    seo(out, host, langs)
+    seo(out, host, langs, src)
     return done
 
 
@@ -934,9 +934,44 @@ def report_review(tr):
 
 # ---------------------------------------------------------------- search engines
 
-def seo(site, host, langs):
+def git_dates(src):
+    """{source file: (first commit day, last commit day)} for the English sources, from one git log. A shallow
+    clone would date every page with the newest commit, so it gives nothing: no date beats a wrong one."""
+    def git(*args):
+        r = subprocess.run(["git", "-C", src, "-c", "core.quotepath=off", *args], capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else ""
+    if git("rev-parse", "--is-shallow-repository").strip() != "false":
+        print("::warning::no full git history: pages are published without dates", file=sys.stderr)
+        return {}
+    dates, names, day = {}, {}, ""
+    for line in git("log", "--format=@%cs", "--name-status", "--relative", "-M").splitlines():  # newest first
+        if line.startswith("@"):
+            day = line[1:]
+        elif line:
+            status, *paths = line.split("\t")
+            now = names.get(paths[-1], paths[-1])  # the name this file has today
+            if status[0] == "R":
+                names[paths[0]] = now
+            if status == "R100":
+                continue  # moved, not edited
+            dates[now] = (day, dates.get(now, (day, day))[1])
+    return dates
+
+
+def page_dates(dates, rel):
+    """The dates of a built page: from its own HTML, or the Markdown Retype built it from."""
+    stem = re.sub(r"(^|/)index\.html$", "", rel)
+    for source in (rel, os.path.join(stem, "index.md"), stem + ".md"):
+        if source in dates:
+            return dates[source]
+    return None
+
+
+def seo(site, host, langs, src=None):
     """For a built site: every page names its translations (hreflang), and one sitemap lists every page in
-    every language, so search engines find each language and show the reader's own."""
+    every language, so search engines find each language and show the reader's own. With src, each URL also
+    says when its English source last changed."""
+    dates = git_dates(src) if src else {}
     lang_dir = re.compile(rf"^({'|'.join(LANGS)})(/|$)")
     pages = []
     for d, _, fs in os.walk(site):
@@ -962,7 +997,9 @@ def seo(site, host, langs):
             if 'hreflang="' not in text.split("</head>", 1)[0]:
                 open(path, "w", encoding="utf-8").write(text.replace("</head>", links + "</head>", 1))
         xl = "".join(f'\n    <xhtml:link rel="alternate" hreflang="{l}" href="{u}"/>' for l, u in alts.items())
-        entries += [f"  <url>\n    <loc>{u}</loc>{xl}\n  </url>" for u in alts.values()]
+        day = page_dates(dates, rel)
+        mod = f"\n    <lastmod>{day[1]}</lastmod>" if day else ""
+        entries += [f"  <url>\n    <loc>{u}</loc>{mod}{xl}\n  </url>" for u in alts.values()]
     with open(os.path.join(site, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
                 'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(entries) + "\n</urlset>\n")
@@ -985,7 +1022,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     langs = [l for l in a.langs.split(",") if l]
     if a.mode == "seo":
-        seo(a.site, a.host, langs)
+        seo(a.site, a.host, langs, a.src)
         sys.exit(0)
     if not os.environ.get("ANTHROPIC_TRANSLATE_KEY"):
         print("ANTHROPIC_TRANSLATE_KEY is not set: using cached translations only", file=sys.stderr)

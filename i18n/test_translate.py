@@ -146,6 +146,34 @@ with tempfile.TemporaryDirectory() as site:
     assert 'hreflang="ja"' not in open(os.path.join(site, "download.html")).read()  # no Japanese download page
     assert "Sitemap: https://example.org/sitemap.xml" in open(os.path.join(site, "robots.txt")).read()
 
+# Sitemap dates come from git: the day the English source was last edited, on every language of the page. Moving a
+# file is not an edit, and a shallow clone (what actions/checkout makes by default) gives no dates at all.
+import subprocess
+with tempfile.TemporaryDirectory() as tmp:
+    repo, site = os.path.join(tmp, "repo"), os.path.join(tmp, "site")
+    def git(*args, day="2026-01-01", cwd=repo):
+        env = {**os.environ, "GIT_AUTHOR_DATE": day + "T12:00:00Z", "GIT_COMMITTER_DATE": day + "T12:00:00Z"}
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false",
+                        "-c", "core.hooksPath=/dev/null", *args], cwd=cwd, env=env, check=True, capture_output=True)
+    def write(root, rel, text):
+        os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+        open(os.path.join(root, rel), "w").write(text)
+    os.makedirs(repo); git("init", "-q")
+    write(repo, "docs/index.md", "# Home\n"); write(repo, "docs/old.md", "# Guide\n\nOne.\n")
+    git("add", "."); git("commit", "-qm", "a", day="2026-01-01")
+    write(repo, "docs/old.md", "# Guide\n\nTwo.\n"); git("commit", "-qam", "b", day="2026-02-02")
+    os.makedirs(os.path.join(repo, "docs/zurg")); git("mv", "docs/old.md", "docs/zurg/new.md"); git("commit", "-qm", "c", day="2026-03-03")
+    assert T.git_dates(os.path.join(repo, "docs")) == {"index.md": ("2026-01-01", "2026-01-01"), "zurg/new.md": ("2026-01-01", "2026-02-02")}
+    for rel in ("index.html", "zurg/new/index.html", "de/zurg/new/index.html", "generated/index.html"):
+        write(site, rel, "<html><head></head><body>x</body></html>")
+    T.seo(site, "example.org", ["de"], os.path.join(repo, "docs"))
+    sm = open(os.path.join(site, "sitemap.xml")).read()
+    assert "<loc>https://example.org/zurg/new/</loc>\n    <lastmod>2026-02-02</lastmod>" in sm, sm
+    assert "<loc>https://example.org/de/zurg/new/</loc>\n    <lastmod>2026-02-02</lastmod>" in sm
+    assert sm.count("<lastmod>") == 3  # a page with no source of its own has no date
+    git("clone", "-q", "--depth", "1", "file://" + repo, os.path.join(tmp, "shallow"), cwd=tmp)
+    assert T.git_dates(os.path.join(tmp, "shallow", "docs")) == {}
+
 # Errors of meaning pass every structure check; the reviewer finds them. Real cached translations with the
 # reviewer's real replies: "nicht schon abgelehnt" (de) said the opposite of "already rejected", ウォッチリスト
 # (ja) was a watch list, not the wanted list, and 2750 万 (zh) was 27.5 million for 27.6 million.
