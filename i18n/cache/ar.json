@@ -1,5 +1,6 @@
 {
 "01a22bf393fd49b8525a": "<span class=\"hu-k\">فوري</span> يظهر العنوان الجديد في كل تطبيق Plex بمجرد أن يضيفه مصدره. لا حاجة إلى مسح ولا إلى تنزيل أي شيء أولاً.",
+"04d7e648e86d42fa36d4": "يحتوي <a href=\"https://notes.debridmediamanager.com/rex/android/\">دليل Android</a> على كل الخطوات مع صور.",
 "07131c80a5a11c0b73c0": "\n            <a class=\"btn btn-ghost\" href=\"https://notes.debridmediamanager.com/rex/addons/\">ابنِ إضافة</a>\n          ",
 "0b8e49df3f1c6a2d4a26": "مشاهدة المحتوى خارج المنزل تعمل في تطبيق ويب Plex مع حسابات Plex مجانية على الطرفين. لم تُختبر التطبيقات الأخرى خارج المنزل مع الحسابات المجانية. تحويل الفيديو لا يحتاج إلى Plex Pass أيضاً.",
 "105b41c01a5927cf81f6": "اضغط تشغيل وسيبث rex الملف من رابطه بجودته الأصلية. لا يتم تنزيل أي شيء أولاً. ثبّت jellyfin-ffmpeg وسيحوّل rex ما لا يستطيع الجهاز تشغيله. على جهاز Intel صغير فيه معالج رسومات يبدأ فيلم 1080p محوَّل خلال حوالي 2 ثانية.",
@@ -33,6 +34,7 @@
 "375fd187451d41def071": "من كتابة الكلمة حتى تظهر النتائج مع الملصقات",
 "37eddc30d0fc6eef0cb3": "المكتبة على الشاشة",
 "3b76cad0e048b14423f0": "فيلم Night of the Living Dead يعمل في مشغل تطبيق الويب",
+"404d611be559d0ae7c9d": "<span>احصل على rex لنظام Android من <a href=\"https://play.google.com/store/apps/details?id=com.debridmediamanager.rex\">Google Play</a> أو من <a href=\"https://www.amazon.com/dp/B0HRQM5GGW\">Amazon Appstore</a> على Fire TV. يوجد <a href=\"#android\">ملف APK والطرق الأخرى</a> في قسم Android.</span>",
 "45c7826e295d9dcf8af7": "rex مجاني للاستخدام الشخصي. <a href=\"https://github.com/debridmediamanager/rex\">الكود المصدري</a> له متاح للجميع، وكل نسخة تُنشر في اليوم نفسه الذي تُصنع فيه.",
 "4a2d8bd1f8816416bfef": "07 / الإعداد",
 "4b312d711d68cfef4b68": "كل دليل يحتوي على كل الخطوات. الأدلة الخاصة بـ<a href=\"https://notes.debridmediamanager.com/rex/any-source/\">تطبيقك الخاص</a> و<a href=\"https://notes.debridmediamanager.com/rex/with-zurg/\">zurg</a> تغطي أيضاً IPv6 وTailscale وVPS، والدليل الخاص بـ<a href=\"https://notes.debridmediamanager.com/rex/addons/\">بناء إضافة</a> يبني عليها. استخدم rex nightly 2026.10.25 أو أحدث، و2026.11.08 أو أحدث لـ IPv6. يحتاج zurg الذي يغذيه إلى zurg nightly 2026.10.27 أو أحدث. يجب أن يحجب الوكيل على جهاز rex المسار <span class=\"mono\">/rex/</span>.",
@@ -51,6 +53,7 @@
 "5cccb5d0f6ef6d9687a0": "يُبث مباشرة من الرابط.",
 "5d26407f7a3665a4c477": "لقطات حقيقية من تطبيق الويب الرسمي. تستخدم المكتبة أفلاماً من الملك العام وأفلاماً مفتوحة المصدر من خادم ويب بسيط. لم يُعدَّل أي شيء.",
 "5fba0ab0e38af6043d11": "أبقِ وضع الوكيل الافتراضي. Real-Debrid يتتبع عنوان IP العام لكل جهة تنزيل. حساب واحد يُستخدم من عدة عناوين IP قد يحصل على تحذير مشاركة حتى لو نجحت التنزيلات. روابط تنزيل TorBox تحتوي على مفتاح API كامل. إعادة التوجيه تمنح كل عميل ومستخدم مشترك صلاحية الوصول بما فيها الحذف. <a href=\"https://notes.debridmediamanager.com/rex/direct-download/#before-you-start\">اقرأ قبل تفعيل إعادة التوجيه.</a>",
+"61a2bc283d83e91242ec": "<span>افتح تطبيق Plex على الحساب نفسه. تظهر الأفلام من Internet Archive تدريجيًا مع المزامنة، ويضيف <b>Addons</b> المزيد.</span>",
 "623079aeeb54d389bed0": "قيست في أكتوبر 2026 على حاسوب محمول بمعالج ثماني النوى. كانت المكتبة تضم 4062 فيلماً و656 مسلسلاً بـ34678 حلقة. كل رقم هو الوسيط من سبع تشغيلات جديدة لـ Chrome على الجهاز نفسه. تعتمد أوقاتك على جهازك واتصالك. استخدم rex حوالي 730 MB أثناء التصفح وأقل من 500 MB أثناء البدء.",
 "626dacdb6e7ca0242d44": "# طالب بها باستخدام رمز من plex.tv/claim",
 "64157bf17f6562960834": "فيلم صامت من عام 1916 من Internet Archive في صفحته داخل تطبيق Plex على هاتف",
@@ -97,7 +100,9 @@
 "bbe706059e7f5cc63e1b": "<b>سمّه وشغّله.</b> ثم سجّل الدخول مرة واحدة بحسابك في Plex.",
 "bcff8a6dfc2f066a35a1": "شاهد مكتبة debrid الخاصة بك أو Usenet أو إضافات Stremio في كل تطبيقات Plex على التلفاز والهاتف. كل تطبيق Plex يحتاج إلى خادم. معظم الخوادم تحتفظ بأفلامك على أقراصها. rex لا يحتفظ بأي شيء. أعطه قائمة بالأفلام والمسلسلات مع رابط لكل ملف. سيعرضها في كل تطبيقات Plex مع الملصقات والمواسم. اضغط تشغيل وسيبثّ من ذلك الرابط.",
 "c37c7f79e33c958d0c73": "rex و<a href=\"https://zurg.debridmediamanager.com/\">zurg</a> و<a href=\"https://debridmediamanager.com/\">Debrid Media Manager</a> من تطوير <a href=\"https://github.com/yowmamasita/\">yowmamasita</a>. rex مشروع مستقل وغير مرتبط بـ Plex أو مدعوم منها.",
+"c3fc9d3779f3917f1410": "Android",
 "c46265a34b2d28e62726": "<svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#17bf63\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 5 5L20 7\"/></svg><span style=\"color:var(--muted)\"><a href=\"https://notes.debridmediamanager.com/rex/addon-music/\">موسيقى تُشغَّل في Plexamp</a></span>",
+"c818a36917a14fe58e60": "<span>اضغط <b>Sign in to Plex</b> وأدخل الرمز في <a href=\"https://plex.tv/link\">plex.tv/link</a>. لا يوجد شيء تحتاج إلى المطالبة به يدويًا.</span>",
 "cbd0534f74b3144e3aeb": "# اسمح لـ macOS بتشغيل برنامج من الإنترنت ثم شغّله مرة واحدة من داخل المجلد المفكوك",
 "cbff354e39da7e99bf23": "ما عندك كمبيوتر؟<br>يكفيك هاتف أو جهاز TV box.",
 "cd9e57989084a7542717": "02 / لقطات الشاشة",
@@ -125,6 +130,7 @@
 "f78632b6f2563c44835f": "حذف عنوان في تطبيقاتك يحذفه من مصدره أيضاً. ألغِ تحديد Allow media deletion في إعدادات المكتبة المتقدمة على الخادم لإيقاف ذلك. rex لا يحدّث نفسه أبداً، لذا نزّل إصداراً أحدث للتحديث.",
 "f8230576cf109c460491": "<svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#17bf63\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 5 5L20 7\"/></svg><span style=\"color:var(--muted)\"><a href=\"https://notes.debridmediamanager.com/rex/addon-iptv/\">قنوات IPTV مع دليلها</a></span>",
 "f9f55ea97f7fa308a1bc": "<span>قادم من Plex؟ <a href=\"https://notes.debridmediamanager.com/rex/import-watched/\">انقل سجل مشاهدتك</a> مع ما شاهدته وقيّمته والنقطة التي توقفت عندها.</span>",
+"fa9dbff70377daa97552": "<span>افتحه واسمح بالإشعارات والتشغيل في الخلفية. ثم اضغط <b>Start rex</b>.</span>",
 "fd11c3c411e24276dc51": "يمكن لإضافة أن تجلب ألبومات لـ Plexamp. يجلب rex-live-sports قنوات مباشرة مع دليلها. لا يوجد تسجيل لأن rex لا يملك DVR. الموسيقى لا تحتوي على راديو أو مزيجات. الصور تحتاج مصدراً يرسل صوراً مثل كتب zurg المصورة. تُعرض في تطبيق الويب.",
 "fe28aa996a24d61f966b": "خارج المنزل يحتاج إلى عنوان خاص به."
 }

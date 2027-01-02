@@ -53,6 +53,7 @@
 "626f3e4bbaf86b4a451b": "免费供个人使用。",
 "648853eec07dcf9702d9": "开始使用。",
 "683df2ccaac08c507a9d": "打开一个条目",
+"68662f89c75f69ef7901": "<span>在同一账户下打开任意 Plex 应用。同步时，Internet Archive 的电影会陆续出现，<b>Addons</b> 可以添加更多内容。</span>",
 "696caaed36100bd72ac2": "03 / Android",
 "69ca2b4ea0faa9718d89": "rex for Android 可以在手机、平板或电视盒子上运行 rex。插件会提供要看的内容，开箱即带有 Internet Archive 上的公共领域电影。它免费且没有广告。下面是应用本身以及从它播放的 Plex 应用的真实截图。",
 "6e27bf7fe48b8b5a4585": "它看起来就像任何其他服务器。",
@@ -64,6 +65,7 @@
 "7adeb67714abc0bb0db9": "在家以外观看，免费的 Plex 账户（两端都是）即可在 Plex 网页版中使用。其他应用在外出时使用免费账户尚未测试。视频转码同样无需 Plex Pass。",
 "7cd847b8ef444375fcb9": "<b>一个盒子全搞定。</b>rex 运行在电视上，电视上的 Plex 应用直接从它播放。",
 "7cdc778b55a51c404ec7": "Linux",
+"7e395031ccb35c49e3b0": "<span>打开应用，允许通知并允许在后台运行。然后按 <b>Start rex</b>。</span>",
 "802e5eed13c54d84b62e": "兼容 Plex &middot; 不存储电影 &middot; 个人使用免费",
 "807ae3afe402921a592f": "# 用 plex.tv/claim 的验证码认领它",
 "82f05bddc9dc822f3380": "按下播放，rex 就以原始画质从链接串流文件。无需先下载。安装 jellyfin-ffmpeg 后，rex 可以把设备无法播放的内容转码。在一台带核显的小型 Intel 主机上，转码后的 1080p 电影大约 2 秒就能开始播放。",
@@ -110,6 +112,7 @@
 "c8bc0fab8ae9f605fe3d": "离线下载会丢失文本字幕。",
 "c928fd160accbd6c840a": "跳到正文",
 "c9c3bc157df933b9c97b": "\n        <a class=\"btn btn-primary\" href=\"#setup\">\n          设置方法\n          <svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"m13 6 6 6-6 6\"/></svg>\n        </a>\n      ",
+"ca38ba9c7bbbc3788ffe": "Android",
 "caf4d3b818ad7195159a": "<svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#17bf63\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 5 5L20 7\"/></svg><span style=\"color:var(--soft)\">Linux、macOS、Windows 和 Android</span>",
 "cb370b52a5edc4cf7de4": "搜索结果",
 "cf4290f5d03c5bc36720": "Internet Archive 上一部 1916 年的无声电影，在手机上的 Plex 应用中显示其页面",
@@ -123,8 +126,11 @@
 "e3ad1d62213ddff323e4": "# 在解压后的文件夹中先启动一次",
 "e6572e52b92b814bf801": "电影库的推荐视图，包含“最近添加”和“喜剧类热门电影”两行",
 "e6c06f1fb2983cf44d81": "<b>打开任意 Plex 应用。</b>你的手机会像其他服务器一样出现在服务器列表里。",
+"ecc3179e68c5c8188b12": "<span>在 <a href=\"https://play.google.com/store/apps/details?id=com.debridmediamanager.rex\">Google Play</a> 或 Fire TV 上的 <a href=\"https://www.amazon.com/dp/B0HRQM5GGW\">Amazon Appstore</a> 获取 rex for Android。<a href=\"#android\">APK 及其他方式</a>见 Android 部分。</span>",
 "ef6c0a807cdd4efb7497": "流媒体播放时，rex 转码视频会保留字幕。Android 和 iOS 会获得一条文本字幕轨道。其他应用则会把字幕直接烧录到画面中。离线下载会排除文本字幕。",
+"f77befbd2bcc919e10ab": "<a href=\"https://notes.debridmediamanager.com/rex/android/\">Android 指南</a>附有配图，列出了每一步。",
 "f87821f7a68966d797c4": "电视上的 Plex 应用正在播放同一台电视上 rex 提供的一部 1914 年卓别林短片",
 "faa3a3a23f99b005810b": "<b>剧集按季分组。</b> 每一集都放在对应的季里，“继续观看”知道你看到了哪里。",
-"fd324b0c60dc94c7c6f0": "在家里的应用无需任何配置。出门在外时,rex 需要它自己的 HTTPS 地址,因为它没有中继。rex-direct 只需一条端口转发就能提供这个地址。如果没有公网 IPv4 但有 IPv6,则改用防火墙规则通过 IPv6 工作,观看者也需要 IPv6。否则可以使用 Tailscale 或一台小型 VPS。视频不要用 Cloudflare Tunnel,也不要用会限制带宽的隧道。在 <span class=\"mono\">redirect-only</span> 模式下,播放器直接从服务商获取视频。海报和媒体库详情仍然通过隧道从 rex 获取。"
+"fd324b0c60dc94c7c6f0": "在家里的应用无需任何配置。出门在外时,rex 需要它自己的 HTTPS 地址,因为它没有中继。rex-direct 只需一条端口转发就能提供这个地址。如果没有公网 IPv4 但有 IPv6,则改用防火墙规则通过 IPv6 工作,观看者也需要 IPv6。否则可以使用 Tailscale 或一台小型 VPS。视频不要用 Cloudflare Tunnel,也不要用会限制带宽的隧道。在 <span class=\"mono\">redirect-only</span> 模式下,播放器直接从服务商获取视频。海报和媒体库详情仍然通过隧道从 rex 获取。",
+"fe15d3397b477157d8f6": "<span>按 <b>Sign in to Plex</b>，然后在 <a href=\"https://plex.tv/link\">plex.tv/link</a> 输入代码。无需手动认领任何内容。</span>"
 }
