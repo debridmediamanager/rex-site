@@ -362,6 +362,7 @@
           <button type="button" class="os" data-os="linux" aria-pressed="true">Linux</button>
           <button type="button" class="os" data-os="mac" aria-pressed="false">macOS</button>
           <button type="button" class="os" data-os="win" aria-pressed="false">Windows</button>
+          <button type="button" class="os" data-os="android" aria-pressed="false">Android</button>
         </div>
         <div class="cmds">
           <div data-panel="linux">
@@ -379,7 +380,16 @@ New-NetFirewallRule -DisplayName "rex discovery" -Protocol UDP -LocalPort 32410,
             <div class="cmd"><div class="cmd-top"><p class="cmd-h"># start it once in the unpacked folder in PowerShell</p><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code>.\rex.exe</code></pre></div>
             <div class="cmd"><div class="cmd-top"><p class="cmd-h"># claim it with a code from plex.tv/claim</p><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code>curl.exe -X POST "http://&lt;rex's LAN IP&gt;:32400/myplex/claim?token=claim-xxxx"</code></pre></div>
           </div>
-          <div class="cmd"><div class="cmd-top"><p class="cmd-h"># for zurg add this to its config.yml and restart it</p><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="c2">rex_url</span>: http://&lt;rex's LAN IP&gt;:32400
+          <div data-panel="android" hidden>
+            <ol class="steps">
+              <li><span>Get rex for Android from <a href="https://play.google.com/store/apps/details?id=com.debridmediamanager.rex">Google Play</a> or the <a href="https://www.amazon.com/dp/B0HRQM5GGW">Amazon Appstore</a> on Fire TV. The <a href="#android">APK and other ways</a> are in the Android section.</span></li>
+              <li><span>Open it and allow notifications and running in the background. Then press <b>Start rex</b>.</span></li>
+              <li><span>Press <b>Sign in to Plex</b> and enter the code at <a href="https://plex.tv/link">plex.tv/link</a>. There is nothing to claim by hand.</span></li>
+              <li><span>Open a Plex app on the same account. Films from the Internet Archive appear as they sync and <b>Addons</b> brings in more.</span></li>
+            </ol>
+            <p class="note">The <a href="https://notes.debridmediamanager.com/rex/android/">Android guide</a> has every step with pictures.</p>
+          </div>
+          <div class="cmd" data-not="android"><div class="cmd-top"><p class="cmd-h"># for zurg add this to its config.yml and restart it</p><button type="button" class="copy">Copy</button></div><pre tabindex="0"><code><span class="c2">rex_url</span>: http://&lt;rex's LAN IP&gt;:32400
 <span class="c2">dmm_api_key</span>: &lt;your DMM API key&gt;   <span class="c5"># optional</span></code></pre></div>
           <p class="cmd-h"># then forward port 32400 to rex or let it in over IPv6 to watch away from home</p>
         </div>
@@ -410,10 +420,11 @@ New-NetFirewallRule -DisplayName "rex discovery" -Protocol UDP -LocalPort 32410,
   const pick = os => document.querySelectorAll('[data-os]').forEach(b => {
     b.setAttribute('aria-pressed', b.dataset.os === os);
     document.querySelector(`[data-panel="${b.dataset.os}"]`).hidden = b.dataset.os !== os;
+    document.querySelectorAll('[data-not]').forEach(e => { e.hidden = e.dataset.not === os; });
   });
   document.querySelectorAll('[data-os]').forEach(b => b.addEventListener('click', () => pick(b.dataset.os)));
   const p = navigator.userAgentData?.platform || navigator.platform || '';
-  if (/^Win/i.test(p)) pick('win'); else if (/^Mac/i.test(p) && navigator.maxTouchPoints < 2) pick('mac');
+  if (/Android/i.test(navigator.userAgent)) pick('android'); else if (/^Win/i.test(p)) pick('win'); else if (/^Mac/i.test(p) && navigator.maxTouchPoints < 2) pick('mac');
   document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
     const pre = b.closest('.cmd').querySelector('pre');
     try { await navigator.clipboard.writeText(pre.textContent); b.textContent = 'Copied'; }

@@ -89,6 +89,12 @@ MEASURE = r"""(() => {
   return {width, scrollWidth: document.documentElement.scrollWidth, overflow, smallText, smallControls, languageMenu, navigation: navigation.length, brokenImages, badScrollers, heading: heading?.textContent.trim() ?? null, main: !!document.querySelector('main')};
 })()"""
 
+SHOWN = """(() => ({
+  pressed: [...document.querySelectorAll('[data-os][aria-pressed="true"]')].map(b => b.dataset.os),
+  panels: [...document.querySelectorAll('[data-panel]')].filter(p => p.offsetHeight).map(p => p.dataset.panel),
+  zurg: [...document.querySelectorAll('.cmds > .cmd')].some(c => c.offsetHeight && c.textContent.includes('rex_url')),
+}))()"""
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -141,6 +147,25 @@ def main():
                 expanded = page.evaluate(MEASURE)
                 expanded.update(route=route, viewport=320, state='expanded disclosure', passed=opened and not expanded['overflow'] and not expanded['smallControls'])
                 records.append(expanded)
+            # Every system in Setup opens its own steps and fits, and an Android visitor lands on Android.
+            for system in ['linux', 'mac', 'win', 'android']:
+                for width in [320, 390, 768, 960, 1024, 1440]:
+                    page.call('Emulation.setDeviceMetricsOverride', {'width': width, 'height': 900, 'deviceScaleFactor': 1, 'mobile': False})
+                    shown = page.evaluate(f"document.querySelector('[data-os={system}]')?.click(); {SHOWN}")
+                    record = page.evaluate(MEASURE)
+                    record.update(route=route, viewport=width, state='setup ' + system, shown=shown)
+                    record['passed'] = shown == {'pressed': [system], 'panels': [system], 'zurg': system != 'android'} \
+                        and not any(record[k] for k in ['overflow', 'smallText', 'smallControls', 'badScrollers'])
+                    records.append(record)
+                    if args.screenshots and width in [320, 1440]:
+                        clip = page.evaluate("(() => { const r = document.querySelector('#setup').getBoundingClientRect(); return {x: 0, y: r.top + scrollY, width: r.width, height: r.height, scale: 1}; })()")
+                        shot = page.call('Page.captureScreenshot', {'format': 'png', 'captureBeyondViewport': True, 'clip': clip})
+                        Path(args.screenshots, f'setup-{system}-{width}.png').write_bytes(base64.b64decode(shot['data']))
+            page.call('Emulation.setUserAgentOverride', {'userAgent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', 'platform': 'Linux armv81'})
+            page.navigate(args.base_url.rstrip('/') + route)
+            shown = page.evaluate(SHOWN)
+            records.append({'route': route, 'state': 'android visitor', 'shown': shown, 'passed': shown['panels'] == ['android']})
+            page.call('Emulation.setUserAgentOverride', {'userAgent': agent})
             failed = sum(not r['passed'] for r in records if r['route'] == route)
             print(f'{route}: {failed} failed viewport checks', flush=True)
     finally:
