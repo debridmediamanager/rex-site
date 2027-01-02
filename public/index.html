@@ -58,6 +58,10 @@
   .steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 12px; font-size: 15px; line-height: 1.6; color: var(--muted); }
   .steps a { text-decoration: underline; text-underline-offset: .22em; }
   .steps li::before { content: counter(s); font-family: var(--mono); font-size: 12px; color: var(--accent); border: 1px solid rgba(255,154,98,.4); border-radius: 999px; width: 26px; height: 26px; display: grid; place-items: center; margin-top: 1px; }
+  @media (min-width: 960px) { #setup .qs { grid-template-columns: minmax(0,5fr) minmax(0,6fr); gap: 48px; } }
+  .qs-notes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px 40px; padding-top: 28px; border-top: 1px solid rgba(255,255,255,.075); }
+  .qs-notes h3 { font-size: 15px; margin: 0 0 6px; }
+  .qs-notes p { margin: 0; }
   .os-bar { gap: 6px; padding: 10px 14px; }
   .os { font: 12px var(--mono); letter-spacing: .04em; color: var(--faint); background: none; border: 1px solid transparent; border-radius: 999px; min-height: 44px; padding: 0 14px; cursor: pointer; }
   .os:hover { color: var(--text); }
@@ -67,7 +71,7 @@
   .cmds > div[hidden] { display: none; }
   .cmd-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
   .cmd-h { margin: 0; font-family: var(--code); font-size: 14px; line-height: 1.5; color: var(--faint); }
-  .cmd pre { padding: 10px 14px; line-height: 1.7; white-space: pre; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.075); border-radius: 8px; }
+  .cmd pre { padding: 10px 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.075); border-radius: 8px; }
   .copy { flex: none; min-height: 44px; font: 12px var(--mono); color: var(--soft); background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 6px; padding: 0 14px; cursor: pointer; }
   .copy:hover { color: var(--text); border-color: rgba(255,154,98,.4); }
 </style>
@@ -351,11 +355,6 @@
           <li><span>Forward port 32400 and only that port to rex to watch away from home over its own HTTPS address. With no public IPv4 but IPv6 let it in over IPv6 instead. At home the web app uses rex-direct's home address with no port forward.</span></li>
           <li><span>Coming from Plex? <a href="https://notes.debridmediamanager.com/rex/import-watched/">Bring your watch history</a> with what you watched and rated and where you stopped.</span></li>
         </ol>
-        <p class="note">Each guide has every step. The ones for <a href="https://notes.debridmediamanager.com/rex/any-source/">your own app</a> and <a href="https://notes.debridmediamanager.com/rex/with-zurg/">zurg</a> also cover IPv6 and Tailscale and a VPS and the one for <a href="https://notes.debridmediamanager.com/rex/addons/">building an addon</a> builds on them. Use rex nightly 2026.10.25 or newer and 2026.11.08 or newer for IPv6. A zurg that feeds it needs zurg nightly 2026.10.27 or newer. A proxy on the rex machine must block <span class="mono">/rex/</span>.</p>
-        <p class="note">Only a phone or TV box? <a href="#android">rex for Android</a> runs rex and its addons on it with no computer.</p>
-        <p class="note">Apps can optionally <a href="https://notes.debridmediamanager.com/rex/direct-download/">download straight from a provider</a>. Read the <a href="#redirect-risks">provider risks in Limits</a> before changing the default proxy mode.</p>
-        <p class="note">Stuck? Ask in the rex-support forum on <a href="https://discord.com/invite/7u4YjMThXP">Discord</a>. The <a href="https://notes.debridmediamanager.com/rex/faq/">rex questions</a> answer the common ones.</p>
-        <p class="note">Deleting a title in your apps deletes it at its source too. Untick Allow media deletion in the server's advanced Library settings to stop that. rex never updates itself so download a newer build to update.</p>
       </div>
       <div class="glass" style="overflow:hidden">
         <div class="panel-bar os-bar" role="group" aria-label="Your system">
@@ -393,6 +392,14 @@ New-NetFirewallRule -DisplayName "rex discovery" -Protocol UDP -LocalPort 32410,
 <span class="c2">dmm_api_key</span>: &lt;your DMM API key&gt;   <span class="c5"># optional</span></code></pre></div>
           <p class="cmd-h"># then forward port 32400 to rex or let it in over IPv6 to watch away from home</p>
         </div>
+      </div>
+      <div class="qs-notes">
+        <div><h3>Guides</h3><p class="note">Each guide has every step. The ones for <a href="https://notes.debridmediamanager.com/rex/any-source/">your own app</a> and <a href="https://notes.debridmediamanager.com/rex/with-zurg/">zurg</a> also cover IPv6 and Tailscale and a VPS. The one for <a href="https://notes.debridmediamanager.com/rex/addons/">building an addon</a> builds on them.</p></div>
+        <div><h3>Versions</h3><p class="note">Use rex nightly 2026.10.25 or newer and 2026.11.08 or newer for IPv6. A zurg that feeds it needs zurg nightly 2026.10.27 or newer. rex never updates itself so download a newer build to update.</p></div>
+        <div><h3>Help</h3><p class="note">Stuck? Ask in the rex-support forum on <a href="https://discord.com/invite/7u4YjMThXP">Discord</a>. The <a href="https://notes.debridmediamanager.com/rex/faq/">rex questions</a> answer the common ones.</p></div>
+        <div><h3>Deleting</h3><p class="note">Deleting a title in your apps deletes it at its source too. Untick Allow media deletion in the server's advanced Library settings to stop that.</p></div>
+        <div><h3>Direct downloads</h3><p class="note">Apps can optionally <a href="https://notes.debridmediamanager.com/rex/direct-download/">download straight from a provider</a>. Read the <a href="#redirect-risks">provider risks in Limits</a> before changing the default proxy mode.</p></div>
+        <div><h3>Behind a proxy</h3><p class="note">A proxy on the rex machine must block <span class="mono">/rex/</span>.</p></div>
       </div>
     </div>
   </section>

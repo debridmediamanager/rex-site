@@ -93,6 +93,8 @@ SHOWN = """(() => ({
   pressed: [...document.querySelectorAll('[data-os][aria-pressed="true"]')].map(b => b.dataset.os),
   panels: [...document.querySelectorAll('[data-panel]')].filter(p => p.offsetHeight).map(p => p.dataset.panel),
   zurg: [...document.querySelectorAll('.cmds > .cmd')].some(c => c.offsetHeight && c.textContent.includes('rex_url')),
+  cut: [...document.querySelectorAll('.cmd pre')].filter(p => p.offsetHeight && p.scrollWidth > p.clientWidth + 1).length,
+  tail: innerWidth < 960 ? 0 : (([a, b]) => Math.round(Math.abs(a.lastElementChild.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom)))(document.querySelector('#setup .qs').children),
 }))()"""
 
 
@@ -154,7 +156,11 @@ def main():
                     shown = page.evaluate(f"document.querySelector('[data-os={system}]')?.click(); {SHOWN}")
                     record = page.evaluate(MEASURE)
                     record.update(route=route, viewport=width, state='setup ' + system, shown=shown)
-                    record['passed'] = shown == {'pressed': [system], 'panels': [system], 'zurg': system != 'android'} \
+                    # The shorter column may not leave a long empty tail beside the other one.
+                    tail = shown.pop('tail')
+                    cut = shown.pop('cut')  # commands that need sideways scrolling to read
+                    record.update(tail=tail, cut=cut)
+                    record['passed'] = tail <= 320 and not cut and shown == {'pressed': [system], 'panels': [system], 'zurg': system != 'android'} \
                         and not any(record[k] for k in ['overflow', 'smallText', 'smallControls', 'badScrollers'])
                     records.append(record)
                     if args.screenshots and width in [320, 1440]:
