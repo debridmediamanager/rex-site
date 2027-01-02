@@ -151,7 +151,7 @@
 
   /* hero */
   .hero { display: grid; grid-template-columns: minmax(0,1fr); gap: 40px; padding-top: clamp(40px, 5vw, 58px); }
-  @media (min-width: 1000px) { .hero { grid-template-columns: minmax(0,1fr) 480px; gap: 64px; align-items: start; } }
+  @media (min-width: 1000px) { .hero { grid-template-columns: minmax(0,1fr) 480px; gap: 64px; align-items: center; } }
   .hero-copy { display: flex; flex-direction: column; gap: 20px; }
   .hero-copy .lede { max-width: 540px; }
   .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -323,7 +323,7 @@ pre { max-width: 100%; font-size: 14px; }
   .nav { flex-wrap: nowrap; padding-block: 16px; gap: 28px; }
   .nav-links { flex: 1 1 auto; order: 0; justify-content: flex-end; gap: 18px; }
   .nav-links a { white-space: nowrap; }
-  .hero { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+  .hero { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 }
 @media (max-width: 600px) {
   :root { --pad: 20px; }
